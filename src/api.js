@@ -115,10 +115,10 @@ export async function fetchSea(place, { fetchFn = fetch, storage = globalThis.lo
   return temps;
 }
 
-const EXTRA_VARS = 'relative_humidity_2m_mean,wind_speed_10m_max';
+const EXTRA_VARS = 'relative_humidity_2m_mean,wind_speed_10m_max,sunshine_duration';
 const EXTRA_YEARS = 2;
 
-// Humidity and wind (model data, last 2 years), or null on failure.
+// Humidity, wind and sunshine (model data, last 2 years), or null on failure.
 export async function fetchExtras(place, { fetchFn = fetch, storage = globalThis.localStorage, now = new Date() } = {}) {
   const k = key('extras', place);
   const cached = cacheGet(k, storage, now.getTime());
@@ -126,7 +126,7 @@ export async function fetchExtras(place, { fetchFn = fetch, storage = globalThis
   const year = now.getFullYear();
   try {
     const data = await getJson(fetchFn, `${ARCHIVE_URL}?${qs({ latitude: place.lat, longitude: place.lon, start_date: `${year - EXTRA_YEARS}-01-01`, end_date: `${year - 1}-12-31`, daily: EXTRA_VARS, timezone: 'auto' })}`);
-    const extras = monthlyLandStats(data.daily).map(m => ({ humidity: m.humidity, windMax: m.windMax }));
+    const extras = monthlyLandStats(data.daily).map(m => ({ humidity: m.humidity, windMax: m.windMax, sunHours: m.sunHours }));
     cacheSet(k, extras, CACHE_DAYS, storage, now.getTime());
     return extras;
   } catch {

@@ -16,6 +16,7 @@ const RULES = {
     sun: [5, 10],
     wind: [25, 45],
     rain: [40, 200],
+    rainDays: [0.2, 0.4],
     rainFloor: 0.3,
     weights: { temp: 0.35, sea: 0.3, sun: 0.25, wind: 0.1 },
   },
@@ -23,7 +24,8 @@ const RULES = {
     temp: [5, 16, 27, 35],
     sun: [2, 6],
     wind: [25, 45],
-    rain: [40, 150],
+    rain: [60, 250],
+    rainDays: [0.3, 0.55],
     rainFloor: 0.6,
     weights: { temp: 0.6, sun: 0.25, wind: 0.15 },
     muggy: { humidity: 75, tMax: 28, factor: 0.85 },
@@ -33,6 +35,7 @@ const RULES = {
     sun: [2, 8],
     wind: [25, 45],
     rain: [60, 200],
+    rainDays: [0.3, 0.55],
     rainFloor: 0.3,
     weights: { temp: 0.5, sun: 0.3, wind: 0.2 },
   },
@@ -40,7 +43,9 @@ const RULES = {
 
 const has = v => typeof v === 'number' && Number.isFinite(v);
 
-export function scoreMonth(stats, profile) {
+// options.rainDays: use the rainy-day share too (only for measured station
+// data; model data overstates drizzle days).
+export function scoreMonth(stats, profile, { rainDays = false } = {}) {
   const r = RULES[profile];
   const parts = {};
   const notes = [];
@@ -70,12 +75,17 @@ export function scoreMonth(stats, profile) {
   }
   comfort = weightSum ? comfort / weightSum : 0.5;
 
-  let rainFactor = 1;
+  let rain = null;
   if (has(stats.rainMm)) {
-    const rain = atMost(stats.rainMm, ...r.rain);
-    rainFactor = r.rainFloor + (1 - r.rainFloor) * rain;
+    rain = atMost(stats.rainMm, ...r.rain);
     if (rain < 0.5) notes.push(`chuvoso (${Math.round(stats.rainMm)} mm/mês)`);
   }
+  if (rainDays && has(stats.rainProb)) {
+    const byDays = atMost(stats.rainProb, ...r.rainDays);
+    if (byDays < 0.5) notes.push(`chuva em ${Math.round(stats.rainProb * 100)}% dos dias`);
+    rain = rain === null ? byDays : Math.min(rain, byDays);
+  }
+  const rainFactor = rain === null ? 1 : r.rainFloor + (1 - r.rainFloor) * rain;
 
   let score = comfort * rainFactor;
   if (r.muggy && has(stats.humidity) && has(stats.tMax) && stats.humidity > r.muggy.humidity && stats.tMax > r.muggy.tMax) {

@@ -173,7 +173,8 @@ test('fetchExtras asks 2 years of humidity and wind only', async () => {
   assert.equal(extras[0].windMax, 20);
   const url = calls.find(u => u.includes('archive'));
   assert.match(url, /start_date=2024-01-01/);
-  assert.match(url, /daily=relative_humidity_2m_mean%2Cwind_speed_10m_max&/);
+  assert.match(url, /daily=relative_humidity_2m_mean%2Cwind_speed_10m_max%2Csunshine_duration&/);
+  assert.equal(extras[0].sunHours, 10);
 });
 
 test('fetchExtras returns null on failure without caching', async () => {
