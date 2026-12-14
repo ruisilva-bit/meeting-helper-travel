@@ -9,15 +9,17 @@ function mean(values) {
 const monthOf = time => Number(time.slice(5, 7)) - 1;
 
 export function monthlyLandStats(daily) {
+  const col = name => daily[name] || [];
+  const [tMaxS, tMinS, sunS, humS, windS, rainS] = ['temperature_2m_max', 'temperature_2m_min', 'sunshine_duration', 'relative_humidity_2m_mean', 'wind_speed_10m_max', 'precipitation_sum'].map(col);
   const months = Array.from({ length: 12 }, () => ({ tMax: [], tMin: [], rain: [], sun: [], hum: [], wind: [], rainByYear: new Map() }));
   daily.time.forEach((time, i) => {
     const m = months[monthOf(time)];
-    m.tMax.push(daily.temperature_2m_max[i]);
-    m.tMin.push(daily.temperature_2m_min[i]);
-    m.sun.push(isNum(daily.sunshine_duration[i]) ? daily.sunshine_duration[i] / 3600 : null);
-    m.hum.push(daily.relative_humidity_2m_mean[i]);
-    m.wind.push(daily.wind_speed_10m_max[i]);
-    const p = daily.precipitation_sum[i];
+    m.tMax.push(tMaxS[i]);
+    m.tMin.push(tMinS[i]);
+    m.sun.push(isNum(sunS[i]) ? sunS[i] / 3600 : null);
+    m.hum.push(humS[i]);
+    m.wind.push(windS[i]);
+    const p = rainS[i];
     m.rain.push(p);
     if (isNum(p)) {
       const year = time.slice(0, 4);

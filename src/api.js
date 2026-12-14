@@ -35,7 +35,7 @@ export async function geocode(query, { fetchFn = fetch } = {}) {
   const data = await getJson(fetchFn, `${GEO_URL}?${qs({ name: q, count: 6, language: 'pt', format: 'json' })}`);
   return [...(data.results || [])]
     .sort((a, b) => (b.population || 0) - (a.population || 0))
-    .map(r => ({ name: r.name, country: r.country ?? '', admin1: r.admin1 ?? '', lat: r.latitude, lon: r.longitude, area: Boolean(r.feature_code) && !r.feature_code.startsWith('PPL') }));
+    .map(r => ({ name: r.name, country: r.country ?? '', admin1: r.admin1 ?? '', lat: r.latitude, lon: r.longitude, elevation: r.elevation ?? null, area: Boolean(r.feature_code) && !r.feature_code.startsWith('PPL') }));
 }
 
 const DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
@@ -62,7 +62,7 @@ async function findSeaPoint(fetchFn, place, day) {
   return null;
 }
 
-async function fetchSea(fetchFn, place, lastYear) {
+async function seaTemps(fetchFn, place, lastYear) {
   try {
     const point = await findSeaPoint(fetchFn, place, `${lastYear}-07-01`);
     if (!point) return null;
@@ -92,11 +92,44 @@ export async function fetchClimate(place, { fetchFn = fetch, storage = globalThi
   if (cached) return cached;
 
   const year = now.getFullYear();
-  const [months, sea] = await Promise.all([fetchLand(fetchFn, place, year), fetchSea(fetchFn, place, year - 1)]);
+  const [months, sea] = await Promise.all([fetchLand(fetchFn, place, year), seaTemps(fetchFn, place, year - 1)]);
   const result = {
     coastal: Boolean(sea),
     months: months.map((m, i) => ({ ...m, sea: sea ? sea[i] : null })),
   };
   if (sea !== undefined) cacheSet(key, result, CACHE_DAYS, storage, now.getTime());
   return result;
+}
+
+const key = (kind, p) => `${kind}:${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
+
+// Monthly sea temperatures, or null when inland or unavailable.
+// Only a confirmed "inland" answer is cached; failures retry next time.
+export async function fetchSea(place, { fetchFn = fetch, storage = globalThis.localStorage, now = new Date() } = {}) {
+  const k = key('sea', place);
+  const cached = cacheGet(k, storage, now.getTime());
+  if (cached) return cached.temps;
+  const temps = await seaTemps(fetchFn, place, now.getFullYear() - 1);
+  if (temps === undefined) return null;
+  cacheSet(k, { temps }, CACHE_DAYS, storage, now.getTime());
+  return temps;
+}
+
+const EXTRA_VARS = 'relative_humidity_2m_mean,wind_speed_10m_max';
+const EXTRA_YEARS = 2;
+
+// Humidity and wind (model data, last 2 years), or null on failure.
+export async function fetchExtras(place, { fetchFn = fetch, storage = globalThis.localStorage, now = new Date() } = {}) {
+  const k = key('extras', place);
+  const cached = cacheGet(k, storage, now.getTime());
+  if (cached) return cached;
+  const year = now.getFullYear();
+  try {
+    const data = await getJson(fetchFn, `${ARCHIVE_URL}?${qs({ latitude: place.lat, longitude: place.lon, start_date: `${year - EXTRA_YEARS}-01-01`, end_date: `${year - 1}-12-31`, daily: EXTRA_VARS, timezone: 'auto' })}`);
+    const extras = monthlyLandStats(data.daily).map(m => ({ humidity: m.humidity, windMax: m.windMax }));
+    cacheSet(k, extras, CACHE_DAYS, storage, now.getTime());
+    return extras;
+  } catch {
+    return null;
+  }
 }
