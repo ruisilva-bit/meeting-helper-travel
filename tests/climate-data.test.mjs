@@ -33,3 +33,9 @@ test('no NaN values anywhere', () => {
     for (const v of s[k]) assert.ok(v === null || Number.isFinite(v), `${s.name} ${k}`);
   }
 });
+
+test('sub-zero temperatures survive (Moscow January)', () => {
+  const s = at(55.83, 37.62);
+  assert.equal(s.tMax[0], -3.9);
+  assert.equal(s.tMin[0], -8.7);
+});

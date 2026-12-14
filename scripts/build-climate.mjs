@@ -41,7 +41,7 @@ async function wmoStations() {
   for (const elem of ['PRCP', 'DP01', 'TMAX', 'TMIN', 'TSUN']) {
     const text = await cached(`${WMO_URL}${elem}.csv`, `wmo_${elem}.csv`);
     for (const line of text.split(/\r?\n/)) {
-      const row = parseWmoRow(line);
+      const row = parseWmoRow(line, { clampNegative: elem !== 'TMAX' && elem !== 'TMIN' });
       if (!row) continue;
       let s = byId.get(row.id);
       if (!s) byId.set(row.id, (s = { name: row.name, country: row.country, lat: row.lat, lon: row.lon, elev: row.elev, src: 'W' }));
@@ -95,7 +95,9 @@ async function ghcnStation(p, countries) {
   const [header, ...rows] = parseCsv(text);
   const col = Object.fromEntries(header.map((h, i) => [h, i]));
   const tenths = (r, k) => (col[k] === undefined || r[col[k]] == null || r[col[k]].trim() === '' ? null : Number(r[col[k]]) / 10);
-  const n = ghcnMonthlyNormals(rows.map(r => ({ date: r[col.DATE], prcp: tenths(r, 'PRCP'), tmax: tenths(r, 'TMAX'), tmin: tenths(r, 'TMIN') })));
+  // *_ATTRIBUTES is "measurement,quality,source[,time]"; a quality flag means it failed QC.
+  const bad = (r, k) => col[`${k}_ATTRIBUTES`] !== undefined && Boolean((r[col[`${k}_ATTRIBUTES`]] || '').split(',')[1]);
+  const n = ghcnMonthlyNormals(rows.map(r => ({ date: r[col.DATE], prcp: tenths(r, 'PRCP'), tmax: tenths(r, 'TMAX'), tmin: tenths(r, 'TMIN'), prcpBad: bad(r, 'PRCP'), tmaxBad: bad(r, 'TMAX'), tminBad: bad(r, 'TMIN') })));
   if (known(n.tMax) < 10 || known(n.rainMm) < 10) return null;
   const name = p.name.replace(/\b\w+/g, w => w[0] + w.slice(1).toLowerCase());
   return { name, country: countries.get(p.id.slice(0, 2)) || p.id.slice(0, 2), lat: p.lat, lon: p.lon, elev: p.elev > -999 ? p.elev : null, src: 'G', tMax: n.tMax.map(r1), tMin: n.tMin.map(r1), rainMm: n.rainMm.map(r0), rainDays: n.rainDays.map(r1), sunH: Array(12).fill(null) };

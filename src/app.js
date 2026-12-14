@@ -127,6 +127,7 @@ function loadClimate(place) {
     });
     fetchExtras(point).then(extras => {
       if (!extras) return;
+      entry.sunFromModel = entry.months.some((m, i) => m.sunHours == null && extras[i].sunHours != null);
       entry.months = entry.months.map((m, i) => ({ ...m, humidity: extras[i].humidity, windMax: extras[i].windMax, sunHours: m.sunHours ?? extras[i].sunHours }));
       update();
     });
@@ -142,7 +143,7 @@ function loadClimate(place) {
 function monthTitle(m, result) {
   const lines = [
     `${MONTHS[m.month - 1]}: ${LEVEL_LABEL[result.level]}`,
-    m.tMin != null && m.tMax != null ? `${Math.round(m.tMin)}–${Math.round(m.tMax)} °C` : null,
+    m.tMin != null && m.tMax != null ? `${Math.round(m.tMin)} a ${Math.round(m.tMax)} °C` : null,
     m.sea != null ? `mar ${Math.round(m.sea)} °C` : null,
     m.rainMm != null ? `chuva ${m.rainMm} mm` + (m.rainDays != null ? ` · ${Math.round(m.rainDays)} dias` : '') : null,
     m.sunHours != null ? `sol ${m.sunHours} h/dia` : null,
@@ -151,15 +152,21 @@ function monthTitle(m, result) {
   return lines.filter(Boolean).join('\n');
 }
 
+const modelFields = (sun, sea) => {
+  const f = [sun && 'sol', sea && 'mar', 'humidade', 'vento'].filter(Boolean);
+  const text = `${f.slice(0, -1).join(', ')} e ${f.at(-1)}`;
+  return text[0].toUpperCase() + text.slice(1);
+};
+
 // 'PARIS_MONTSOURIS' -> 'Paris Montsouris'
 const stationName = name => {
   const spaced = name.replace(/_/g, ' ');
   return spaced === spaced.toUpperCase() ? spaced.toLowerCase().replace(/(^|[\s\-/(])\p{L}/gu, c => c.toUpperCase()) : spaced;
 };
 
-function sourceLine(source) {
+function sourceLine(source, { sunFromModel, coastal }) {
   if (source.kind === 'model') return 'Fonte: estimativa por modelo (Open-Meteo, últimos anos) — não há estação meteorológica perto.';
-  return `Fonte: estação ${stationName(source.name)} (${Math.round(source.distanceKm)} km) · ${SOURCE_LABEL[source.kind]}. Mar, humidade e vento: Open-Meteo.`;
+  return `Fonte: estação ${stationName(source.name)} (${Math.round(source.distanceKm)} km) · ${SOURCE_LABEL[source.kind]}. ${modelFields(sunFromModel, coastal)}: Open-Meteo (modelo).`;
 }
 
 function renderClimate() {
@@ -175,7 +182,7 @@ function renderClimate() {
   const rainDays = m.rainDays != null ? `${Math.round(m.rainDays)} dias c/ chuva (${Math.round(m.rainProb * 100)}%)` : null;
   const fact = (icon, text) => (text == null ? null : el('span', { textContent: `${icon} ${text}` }));
   const facts = el('div', { className: 'facts' },
-    fact('🌡', m.tMin != null && m.tMax != null ? `${Math.round(m.tMin)}–${Math.round(m.tMax)} °C` : null),
+    fact('🌡', m.tMin != null && m.tMax != null ? `${Math.round(m.tMin)} a ${Math.round(m.tMax)} °C` : null),
     coastal && m.sea != null ? fact('🌊', `mar ${Math.round(m.sea)} °C`) : null,
     fact('☔', m.rainMm != null ? [`${m.rainMm} mm/mês`, rainDays].filter(Boolean).join(' · ') : null),
     fact('☀', m.sunHours != null ? `${m.sunHours} h sol/dia` : null),
@@ -194,7 +201,7 @@ function renderClimate() {
 
   box.replaceChildren(title, facts, strip,
     el('div', { className: 'legend', textContent: `Melhor altura · ${PROFILES[state.profile]} · 🟩 bom 🟨 razoável 🟥 a evitar (passe o rato para detalhes)` }),
-    el('div', { className: 'source', textContent: sourceLine(source) }));
+    el('div', { className: 'source', textContent: sourceLine(source, climate) }));
 }
 
 /* ---------- flight section ---------- */

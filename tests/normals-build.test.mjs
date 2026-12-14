@@ -23,7 +23,7 @@ test('parseWmoRow handles commas inside station names', () => {
 });
 
 test('parseWmoRow maps missing to null and trace to 0', () => {
-  const r = parseWmoRow('001,1,00000001,                    ,   1.000,   2.000,  -99.9,X                             ,Y                             ,  -99.90,   -0.10,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,   10.00');
+  const r = parseWmoRow('001,1,00000001,                    ,   1.000,   2.000,  -99.9,X                             ,Y                             ,  -99.90,   -0.10,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,   10.00', { clampNegative: true });
   assert.equal(r.values[0], null);
   assert.equal(r.values[1], 0);
   assert.equal(r.elev, null);
@@ -65,4 +65,22 @@ test('ghcnMonthlyNormals needs >= 20 days per month-year and >= 10 years', () =>
   const n = ghcnMonthlyNormals(gappy);
   assert.equal(n.tMax[2], null); // March has only 15 days with tmax each year
   assert.equal(n.tMax[3], 20);
+});
+
+test('parseWmoRow keeps negative temperatures and only drops the -99.9 marker', () => {
+  const r = parseWmoRow('003,6,00027612,0-20000-0-27612     ,  55.833,  37.617,  -20.0,Russian_Federation            ,Moskva                        ,   -3.90,  -32.40,  -99.90,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,    1.00,   10.00', { clampNegative: false });
+  assert.equal(r.values[0], -3.9);
+  assert.equal(r.values[1], -32.4);
+  assert.equal(r.values[2], null);
+  assert.equal(r.elev, -20);
+});
+
+test('ghcnMonthlyNormals needs >= 28 reported days for rain, and skips failed quality checks', () => {
+  // every month reports rain on 25 days only -> rain normals unknown, temperatures fine
+  const rows = days(1991, 2020, (date, m, d) => ({ prcp: d <= 25 ? 0 : null, tmax: 20, tmin: 10 }));
+  const n = ghcnMonthlyNormals(rows);
+  assert.equal(n.rainMm[0], null);
+  assert.equal(n.tMax[0], 20);
+  const flagged = days(1991, 2020, () => ({ prcp: 0, tmax: 20, tmin: 10, tmaxBad: true }));
+  assert.equal(ghcnMonthlyNormals(flagged).tMax[0], null);
 });
