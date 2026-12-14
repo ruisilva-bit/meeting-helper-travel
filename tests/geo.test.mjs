@@ -73,3 +73,10 @@ test('nearestAirport prefers a large hub within 50 km over a closer small airpor
   const lhr = ap('LHR', 51.47, -0.4543); // ~23 km
   assert.equal(nearestAirport(p, [lcy, lhr]).airport.iata, 'LHR');
 });
+
+test('climatePoint uses the main large airport for a country centre (Philippines case)', () => {
+  const p = { lat: 13.41, lon: 122.56, countryCode: 'PH', admin1: '', area: true };
+  const drp = ap('DRP', 13.11, 123.68, true); // ~125 km, closer regional airport
+  const mnl = ap('MNL', 14.51, 121.02, true); // ~207 km, main gateway
+  assert.deepEqual(climatePoint(p, [drp, mnl]), { lat: 14.51, lon: 121.02 });
+});

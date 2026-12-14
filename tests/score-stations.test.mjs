@@ -56,3 +56,9 @@ test('Tokyo city: spring and November good, August not (October is typhoon-rainy
   for (const m of [4, 5, 11]) assert.equal(level(ms, 'cidade', m), 'bom', `month ${m}`);
   assert.notEqual(level(ms, 'cidade', 8), 'bom');
 });
+
+test('Cebu beach: Feb-May good, Sep-Oct moderate (not avoid)', () => {
+  const ms = months(10.32, 123.89);
+  for (const m of [2, 3, 4, 5]) assert.equal(level(ms, 'praia', m), 'bom', `month ${m}`);
+  for (const m of [9, 10]) assert.equal(level(ms, 'praia', m), 'razoavel', `month ${m}`);
+});

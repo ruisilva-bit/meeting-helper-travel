@@ -11,13 +11,13 @@ const atMost = (v, full, zero) => clamp01((zero - v) / (zero - full));
 
 const RULES = {
   praia: {
-    temp: [20, 26, 33, 38],
+    temp: [19, 25, 33, 38],
     sea: [20, 24],
-    sun: [5, 10],
+    sun: [4, 9],
     wind: [25, 45],
-    rain: [40, 200],
-    rainDays: [0.2, 0.4],
-    rainFloor: 0.3,
+    rain: [40, 220],
+    rainDays: [0.25, 0.55],
+    rainFloor: 0.38,
     weights: { temp: 0.35, sea: 0.3, sun: 0.25, wind: 0.1 },
   },
   cidade: {

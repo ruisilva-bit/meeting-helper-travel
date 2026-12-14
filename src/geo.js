@@ -28,12 +28,35 @@ export function nearestAirport(point, airports) {
 }
 
 const AREA_AIRPORT_KM = 150;
+const COUNTRY_LARGE_KM = 250;
+// For whole-country searches, the geographic centroid can sit near an atypical
+// regional airport (e.g. Legazpi on the wet Pacific coast for the Philippines).
+const COUNTRY_GATEWAY = {
+  PH: 'MNL',
+  ID: 'DPS',
+  TH: 'BKK',
+  VN: 'SGN',
+  MY: 'KUL',
+  JP: 'HND',
+  MX: 'CUN',
+  BR: 'GIG',
+  AU: 'SYD',
+};
 
 // Islands and regions geocode to their centre (often inland or in the
 // mountains); their nearest airport is closer to where visitors stay.
+// For a whole country (!place.admin1), prefer its main gateway airport.
 export function climatePoint(place, airports) {
   if (place.area) {
+    if (!place.admin1 && place.countryCode && COUNTRY_GATEWAY[place.countryCode]) {
+      const gw = airports.find(a => a.iata === COUNTRY_GATEWAY[place.countryCode]);
+      if (gw) return { lat: gw.lat, lon: gw.lon };
+    }
     const near = nearestAirport(place, airports);
+    if (!place.admin1 && (!near || near.distanceKm > OWN_AIRPORT_KM)) {
+      const large = nearestAirport(place, airports.filter(a => a.large));
+      if (large && large.distanceKm <= COUNTRY_LARGE_KM) return { lat: large.airport.lat, lon: large.airport.lon };
+    }
     if (near && near.distanceKm <= AREA_AIRPORT_KM) return { lat: near.airport.lat, lon: near.airport.lon };
   }
   return { lat: place.lat, lon: place.lon };

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { geocode, fetchClimate, fetchSea, fetchExtras, ClimateUnavailable } from '../src/api.js';
+import { geocode, fetchClimate, fetchSea, fetchExtras, fetchHolidays, ClimateUnavailable } from '../src/api.js';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
 const place = { name: 'Bali', country: 'Indonésia', admin1: '', lat: -8.65, lon: 115.22 };
@@ -41,8 +41,8 @@ function fakeFetch({ landStatus = 200, seaAt = () => 27, seaStatus = 200, geo } 
 }
 
 test('geocode maps results to places', async () => {
-  const { fn } = fakeFetch({ geo: { results: [{ name: 'Lisboa', country: 'Portugal', admin1: 'Lisboa', latitude: 38.72, longitude: -9.14 }] } });
-  assert.deepEqual(await geocode('lis', { fetchFn: fn }), [{ name: 'Lisboa', country: 'Portugal', admin1: 'Lisboa', lat: 38.72, lon: -9.14, elevation: null, area: false }]);
+  const { fn } = fakeFetch({ geo: { results: [{ name: 'Lisboa', country: 'Portugal', country_code: 'PT', admin1: 'Lisboa', latitude: 38.72, longitude: -9.14 }] } });
+  assert.deepEqual(await geocode('lis', { fetchFn: fn }), [{ name: 'Lisboa', country: 'Portugal', countryCode: 'PT', admin1: 'Lisboa', lat: 38.72, lon: -9.14, elevation: null, area: false }]);
 });
 
 test('geocode with no results returns empty list', async () => {
@@ -182,4 +182,14 @@ test('fetchExtras returns null on failure without caching', async () => {
   assert.equal(await fetchExtras(place, { fetchFn: fakeFetch({ landStatus: 500 }).fn, storage, now: NOW }), null);
   const ok = fakeFetch();
   assert.notEqual(await fetchExtras(place, { fetchFn: ok.fn, storage, now: NOW }), null);
+});
+
+test('fetchHolidays maps and caches public holidays, and returns null on invalid code or failure', async () => {
+  const storage = fakeStorage();
+  const fn = async () => ({ ok: true, status: 200, async json() { return [{ date: '2026-06-12', localName: 'Araw ng Kalayaan', name: 'Independence Day' }]; } });
+  const list = await fetchHolidays('ph', 2026, { fetchFn: fn, storage, now: NOW });
+  assert.deepEqual(list, [{ date: '2026-06-12', name: 'Araw ng Kalayaan' }]);
+  assert.equal(await fetchHolidays('', 2026, { fetchFn: fn, storage, now: NOW }), null);
+  const fail = async () => ({ ok: false, status: 404, async json() { return {}; } });
+  assert.equal(await fetchHolidays('XX', 2026, { fetchFn: fail, storage, now: NOW }), null);
 });

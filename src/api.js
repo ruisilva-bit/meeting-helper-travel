@@ -35,7 +35,7 @@ export async function geocode(query, { fetchFn = fetch } = {}) {
   const data = await getJson(fetchFn, `${GEO_URL}?${qs({ name: q, count: 6, language: 'pt', format: 'json' })}`);
   return [...(data.results || [])]
     .sort((a, b) => (b.population || 0) - (a.population || 0))
-    .map(r => ({ name: r.name, country: r.country ?? '', admin1: r.admin1 ?? '', lat: r.latitude, lon: r.longitude, elevation: r.elevation ?? null, area: Boolean(r.feature_code) && !r.feature_code.startsWith('PPL') }));
+    .map(r => ({ name: r.name, country: r.country ?? '', countryCode: r.country_code ?? '', admin1: r.admin1 ?? '', lat: r.latitude, lon: r.longitude, elevation: r.elevation ?? null, area: Boolean(r.feature_code) && !r.feature_code.startsWith('PPL') }));
 }
 
 const DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
@@ -129,6 +129,25 @@ export async function fetchExtras(place, { fetchFn = fetch, storage = globalThis
     const extras = monthlyLandStats(data.daily).map(m => ({ humidity: m.humidity, windMax: m.windMax, sunHours: m.sunHours }));
     cacheSet(k, extras, CACHE_DAYS, storage, now.getTime());
     return extras;
+  } catch {
+    return null;
+  }
+}
+
+const HOLIDAY_URL = 'https://date.nager.at/api/v3/PublicHolidays';
+
+// Public holidays for a country and year (Nager.Date), or null when unavailable.
+export async function fetchHolidays(countryCode, year, { fetchFn = fetch, storage = globalThis.localStorage, now = new Date() } = {}) {
+  if (!countryCode || !/^[A-Za-z]{2}$/.test(countryCode)) return null;
+  const code = countryCode.toUpperCase();
+  const k = `holidays:${code}:${year}`;
+  const cached = cacheGet(k, storage, now.getTime());
+  if (cached) return cached;
+  try {
+    const list = await getJson(fetchFn, `${HOLIDAY_URL}/${year}/${code}`);
+    const holidays = Array.isArray(list) ? list.map(h => ({ date: h.date, name: h.localName || h.name })).filter(h => h.date && h.name) : null;
+    if (holidays) cacheSet(k, holidays, CACHE_DAYS, storage, now.getTime());
+    return holidays;
   } catch {
     return null;
   }

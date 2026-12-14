@@ -1,18 +1,22 @@
 import { loadAirports } from './airports.js';
 import { nearestAirport, climatePoint } from './geo.js';
 import { estimateLeg, sumLegs, formatDuration, formatRange } from './flight.js';
-import { geocode, fetchClimate, fetchSea, fetchExtras } from './api.js';
+import { geocode, fetchClimate, fetchSea, fetchExtras, fetchHolidays } from './api.js';
 import { loadStations, nearestStation, stationMonths } from './normals.js';
 import { scoreMonth, PROFILES } from './score.js';
+import { getMonthHazards } from './hazards.js';
+import { interpolateWeeks, firstWeekOfMonth, WEEKS_PER_MONTH, WEEK_MONTH } from './weeks.js';
+import { daylightHours } from './daylight.js';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+const MONTH_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const LEVEL_LABEL = { bom: 'bom', razoavel: 'razoável', evitar: 'a evitar' };
 const LISBOA = { name: 'Lisboa', country: 'Portugal', admin1: 'Lisboa', lat: 38.7167, lon: -9.1333, area: false };
 const FAR_AIRPORT_KM = 100;
 
 const state = {
   month: new Date().getMonth() + 1,
+  week: firstWeekOfMonth(new Date().getMonth() + 1),
   profile: 'praia',
   origin: LISBOA,
   legs: [{ to: null, stops: 'auto' }],
@@ -106,13 +110,35 @@ const SOURCE_LABEL = {
   G: 'médias 1991–2020 (NOAA GHCN)',
 };
 
+function groupHolidaysByWeek(holidays) {
+  if (!holidays?.length) return null;
+  const map = new Map();
+  for (const h of holidays) {
+    const d = new Date(`${h.date}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) continue;
+    const doy = Math.floor((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1;
+    const week = Math.min(52, Math.floor((doy - 1) / 7) + 1);
+    if (!map.has(week)) map.set(week, []);
+    const list = map.get(week);
+    if (!list.includes(h.name)) list.push(h.name);
+  }
+  return map;
+}
+
 function loadClimate(place) {
   const point = climatePoint(place, airports);
   const lookup = { ...point, elevation: place.area ? null : place.elevation };
   const found = nearestStation(lookup, stations);
-  const entry = { place, status: 'loading', months: null, coastal: false, source: null };
+  const entry = { place, status: 'loading', months: null, coastal: false, source: null, holidaysByWeek: null };
   climate = entry;
   const update = () => { if (climate === entry) renderClimate(); };
+
+  fetchHolidays(place.countryCode, new Date().getFullYear()).then(holidays => {
+    const grouped = groupHolidaysByWeek(holidays);
+    if (!grouped) return;
+    entry.holidaysByWeek = grouped;
+    update();
+  });
 
   if (found) {
     entry.status = 'ok';
@@ -140,13 +166,14 @@ function loadClimate(place) {
   }
 }
 
-function monthTitle(m, result) {
+function weekTitle(w, result, hazards = []) {
   const lines = [
-    `${MONTHS[m.month - 1]}: ${LEVEL_LABEL[result.level]}`,
-    m.tMin != null && m.tMax != null ? `${Math.round(m.tMin)} a ${Math.round(m.tMax)} °C` : null,
-    m.sea != null ? `mar ${Math.round(m.sea)} °C` : null,
-    m.rainMm != null ? `chuva ${m.rainMm} mm` + (m.rainDays != null ? ` · ${Math.round(m.rainDays)} dias` : '') : null,
-    m.sunHours != null ? `sol ${m.sunHours} h/dia` : null,
+    `Semana ${w.week} (${MONTHS[w.month - 1]}): ${LEVEL_LABEL[result.level]} (${result.score}%)`,
+    ...hazards.map(h => `⚠ ${h.label} (${h.detail})`),
+    w.tMin != null && w.tMax != null ? `${Math.round(w.tMin)} a ${Math.round(w.tMax)} °C` : null,
+    w.sea != null ? `mar ${Math.round(w.sea)} °C` : null,
+    w.rainMm != null ? `chuva ${w.rainMm} mm` + (w.rainDays != null ? ` · ${Math.round(w.rainDays)} dias` : '') : null,
+    w.sunHours != null ? `sol ${w.sunHours} h/dia` : null,
     ...result.notes.map(n => `• ${n}`),
   ];
   return lines.filter(Boolean).join('\n');
@@ -173,35 +200,92 @@ function renderClimate() {
   const box = $('#climate-result');
   if (!climate) { box.replaceChildren(el('p', { className: 'muted', textContent: 'Escolha um destino para ver o clima.' })); return; }
   const { place, status } = climate;
-  const title = el('h3', { textContent: `${place.name} · ${MONTHS[state.month - 1]}` });
-  if (status === 'loading') { box.replaceChildren(title, el('p', { className: 'muted', textContent: 'a carregar clima…' })); return; }
-  if (status === 'error') { box.replaceChildren(title, el('p', { className: 'muted', textContent: 'clima indisponível (tente escolher o destino de novo daqui a um minuto)' })); return; }
+  const titleText = `${place.name} · ${MONTHS[state.month - 1]} · semana ${state.week}`;
+  if (status === 'loading') { box.replaceChildren(el('h3', { textContent: titleText }), el('p', { className: 'muted', textContent: 'a carregar clima…' })); return; }
+  if (status === 'error') { box.replaceChildren(el('h3', { textContent: titleText }), el('p', { className: 'muted', textContent: 'clima indisponível (tente escolher o destino de novo daqui a um minuto)' })); return; }
 
   const { months, coastal, source } = climate;
-  const m = months[state.month - 1];
-  const rainDays = m.rainDays != null ? `${Math.round(m.rainDays)} dias c/ chuva (${Math.round(m.rainProb * 100)}%)` : null;
-  const fact = (icon, text) => (text == null ? null : el('span', { textContent: `${icon} ${text}` }));
-  const facts = el('div', { className: 'facts' },
-    fact('🌡', m.tMin != null && m.tMax != null ? `${Math.round(m.tMin)} a ${Math.round(m.tMax)} °C` : null),
-    coastal && m.sea != null ? fact('🌊', `mar ${Math.round(m.sea)} °C`) : null,
-    fact('☔', m.rainMm != null ? [`${m.rainMm} mm/mês`, rainDays].filter(Boolean).join(' · ') : null),
-    fact('☀', m.sunHours != null ? `${m.sunHours} h sol/dia` : null),
-    fact('💧', m.humidity != null ? `humidade ${m.humidity}%` : null),
-    fact('💨', m.windMax != null ? `vento até ${m.windMax} km/h` : null),
+  const useDays = source.kind !== 'model';
+  const weeks = interpolateWeeks(months);
+  const w = weeks[state.week - 1] ?? weeks[0];
+  const selectedScore = scoreMonth(w, state.profile, { rainDays: useDays });
+
+  const prevBtn = el('button', { type: 'button', className: 'week-nav', title: 'Semana anterior', textContent: '‹', ariaLabel: 'Semana anterior' });
+  prevBtn.addEventListener('click', () => setWeek(((state.week - 2 + 52) % 52) + 1));
+  const nextBtn = el('button', { type: 'button', className: 'week-nav', title: 'Semana seguinte', textContent: '›', ariaLabel: 'Semana seguinte' });
+  nextBtn.addEventListener('click', () => setWeek((state.week % 52) + 1));
+
+  const header = el('div', { className: 'climate-head' },
+    el('h3', { textContent: titleText }),
+    el('span', { className: `score-pill ${selectedScore.level}`, textContent: `${LEVEL_LABEL[selectedScore.level]} · ${selectedScore.score}%` }),
+    el('div', { className: 'week-navs' }, prevBtn, nextBtn),
   );
 
-  const useDays = source.kind !== 'model';
-  const strip = el('div', { className: 'months', role: 'group', ariaLabel: 'Melhor altura para viajar' });
-  months.forEach(mm => {
-    const result = scoreMonth(mm, state.profile, { rainDays: useDays });
-    const b = el('button', { type: 'button', className: result.level + (mm.month === state.month ? ' selected' : ''), textContent: MONTH_INITIALS[mm.month - 1], title: monthTitle(mm, result) });
-    b.addEventListener('click', () => setMonth(mm.month));
-    strip.append(b);
-  });
+  const daylight = daylightHours(place.lat, w.week);
+  const rainDays = w.rainDays != null ? `${Math.round(w.rainDays)} dias c/ chuva (${Math.round(w.rainProb * 100)}%)` : null;
+  const fact = (icon, text) => (text == null ? null : el('span', { textContent: `${icon} ${text}` }));
+  const facts = el('div', { className: 'facts' },
+    fact('🌡', w.tMin != null && w.tMax != null ? `${Math.round(w.tMin)} a ${Math.round(w.tMax)} °C` : null),
+    coastal && w.sea != null ? fact('🌊', `mar ${Math.round(w.sea)} °C`) : null,
+    fact('☔', w.rainMm != null ? [`${w.rainMm} mm/mês`, rainDays].filter(Boolean).join(' · ') : null),
+    fact('☀', w.sunHours != null ? `${w.sunHours} h sol/dia` : null),
+    fact('🌅', daylight != null ? `${Math.round(daylight)}h luz` : null),
+    fact('💧', w.humidity != null ? `humidade ${w.humidity}%` : null),
+    fact('💨', w.windMax != null ? `vento até ${w.windMax} km/h` : null),
+  );
 
-  box.replaceChildren(title, facts, strip,
-    el('div', { className: 'legend', textContent: `Melhor altura · ${PROFILES[state.profile]} · 🟩 bom 🟨 razoável 🟥 a evitar (passe o rato para detalhes)` }),
-    el('div', { className: 'source', textContent: sourceLine(source, climate) }));
+  const selectedHazards = getMonthHazards(place, w.month, { ...w, daylight });
+  const hazardBanner = selectedHazards.length
+    ? el('div', { className: 'hazards', role: 'alert' },
+        ...selectedHazards.map(h => el('span', { className: `hazard ${h.severity}` }, `⚠ ${h.label} `, el('small', { textContent: `(${h.detail})` }))))
+    : null;
+  const weekHolidays = climate.holidaysByWeek?.get(w.week);
+  const holidayLine = weekHolidays?.length
+    ? el('div', { className: 'holidays', textContent: `📅 Feriado${weekHolidays.length > 1 ? 's' : ''} na semana: ${weekHolidays.join(' · ')}` })
+    : null;
+
+  let anyHazardDot = false;
+  const buildMonthGroup = monthIdx => {
+    const mNum = monthIdx + 1;
+    const span = WEEKS_PER_MONTH[monthIdx];
+    const mWeeks = weeks.filter(ww => ww.month === mNum);
+    const buttons = mWeeks.map(ww => {
+      const result = scoreMonth(ww, state.profile, { rainDays: useDays });
+      const hazards = getMonthHazards(place, ww.month, { ...ww, daylight: daylightHours(place.lat, ww.week) });
+      const hasSevere = hazards.some(h => h.isSevere);
+      if (hasSevere) anyHazardDot = true;
+      const b = el('button', {
+        type: 'button',
+        className: [result.level, ww.week === state.week && 'selected', hasSevere && 'has-hazard'].filter(Boolean).join(' '),
+        textContent: String(ww.week),
+        title: weekTitle(ww, result, hazards),
+        ariaLabel: `Semana ${ww.week}, ${MONTHS[ww.month - 1]}: ${LEVEL_LABEL[result.level]} (${result.score}%)`,
+      });
+      b.addEventListener('click', () => setWeek(ww.week));
+      return b;
+    });
+    return el('div', { className: 'cal-month' + (mNum === state.month ? ' active' : ''), style: `grid-column: span ${span}` },
+      el('div', { className: 'cal-month-label', textContent: MONTH_SHORT[monthIdx] }),
+      el('div', { className: 'cal-month-weeks', style: `grid-template-columns: repeat(${span}, 1fr)` }, ...buttons),
+    );
+  };
+
+  const calendar = el('div', { className: 'calendar', role: 'group', ariaLabel: 'Melhor altura para viajar (52 semanas)' },
+    el('div', { className: 'cal-row' }, ...[0, 1, 2, 3, 4, 5].map(buildMonthGroup)),
+    el('div', { className: 'cal-row' }, ...[6, 7, 8, 9, 10, 11].map(buildMonthGroup)),
+  );
+  const legendText = `🟢 bom · 🟡 razoável · 🔴 a evitar`
+    + (anyHazardDot ? ' · • risco de catástrofe/extremo' : '');
+
+  box.replaceChildren(...[
+    header,
+    facts,
+    hazardBanner,
+    holidayLine,
+    calendar,
+    el('div', { className: 'legend', textContent: legendText }),
+    el('div', { className: 'source', textContent: sourceLine(source, climate) }),
+  ].filter(Boolean));
 }
 
 /* ---------- flight section ---------- */
@@ -285,20 +369,38 @@ function renderFlights() {
   }
 }
 
-function setMonth(month) {
-  state.month = month;
-  $('#month').value = String(month);
+function setWeek(week) {
+  state.week = week;
+  state.month = WEEK_MONTH[week - 1];
   renderClimate();
 }
 
-async function init() {
-  MONTHS.forEach((name, i) => $('#month').append(el('option', { value: String(i + 1), textContent: name[0].toUpperCase() + name.slice(1) })));
-  $('#month').value = String(state.month);
-  $('#month').addEventListener('change', e => setMonth(Number(e.target.value)));
+function mountClimateCity() {
+  $('#climate-city').replaceChildren(cityInput(null, place => {
+    loadClimate(place);
+    if (!state.legs[0].to) { state.legs[0].to = place; renderLegs(); }
+  }));
+}
 
+function resetAll() {
+  state.month = new Date().getMonth() + 1;
+  state.week = firstWeekOfMonth(state.month);
+  state.profile = 'praia';
+  state.origin = LISBOA;
+  state.legs = [{ to: null, stops: 'auto' }];
+  climate = null;
+  $('#profile').value = state.profile;
+  mountClimateCity();
+  renderClimate();
+  renderLegs();
+  $('#climate-city input').focus();
+}
+
+async function init() {
   for (const [key, label] of Object.entries(PROFILES)) $('#profile').append(el('option', { value: key, textContent: label }));
   $('#profile').value = state.profile;
   $('#profile').addEventListener('change', e => { state.profile = e.target.value; renderClimate(); });
+  $('#reset').addEventListener('click', resetAll);
 
   $('#add-leg').addEventListener('click', () => {
     state.legs.push({ to: null, stops: 'auto' });
@@ -314,10 +416,7 @@ async function init() {
   airports = loadAirports(airportsJson);
   stations = loadStations(climateJson);
 
-  $('#climate-city').replaceChildren(cityInput(null, place => {
-    loadClimate(place);
-    if (!state.legs[0].to) { state.legs[0].to = place; renderLegs(); }
-  }));
+  mountClimateCity();
   renderClimate();
   renderLegs();
   $('#climate-city input').focus();
