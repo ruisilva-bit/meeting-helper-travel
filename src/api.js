@@ -41,12 +41,14 @@ export async function geocode(query, { fetchFn = fetch } = {}) {
 const DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 const ring = (p, step) => DIRECTIONS.map(([dy, dx]) => ({ lat: p.lat + dy * step, lon: p.lon + dx * step }));
 
+class SeaRequestFailed extends Error {}
+
 async function hasSea(fetchFn, point, day) {
   try {
     const data = await getJson(fetchFn, `${MARINE_URL}?${qs({ latitude: point.lat, longitude: point.lon, start_date: day, end_date: day, hourly: 'sea_surface_temperature' })}`);
     return (data.hourly?.sea_surface_temperature || []).some(v => typeof v === 'number');
   } catch {
-    return false;
+    return null; // unknown: request failed
   }
 }
 
@@ -55,7 +57,9 @@ async function findSeaPoint(fetchFn, place, day) {
   const candidates = [place, ...ring(place, 0.2), ...ring(place, 0.4)];
   const found = await Promise.all(candidates.map(p => hasSea(fetchFn, p, day)));
   const i = found.indexOf(true);
-  return i >= 0 ? candidates[i] : null;
+  if (i >= 0) return candidates[i];
+  if (found.includes(null)) throw new SeaRequestFailed(); // can't tell inland from rate-limited
+  return null;
 }
 
 async function fetchSea(fetchFn, place, lastYear) {
@@ -66,7 +70,9 @@ async function fetchSea(fetchFn, place, lastYear) {
     const temps = monthlySeaTemps(data.hourly);
     return temps.some(t => t !== null) ? temps : null;
   } catch {
-    return null; // sea data is optional: never break the climate block
+    // Sea data is optional: never break the climate block, but don't let a
+    // failed request be remembered as "inland".
+    return undefined;
   }
 }
 
@@ -88,9 +94,9 @@ export async function fetchClimate(place, { fetchFn = fetch, storage = globalThi
   const year = now.getFullYear();
   const [months, sea] = await Promise.all([fetchLand(fetchFn, place, year), fetchSea(fetchFn, place, year - 1)]);
   const result = {
-    coastal: sea !== null,
+    coastal: Boolean(sea),
     months: months.map((m, i) => ({ ...m, sea: sea ? sea[i] : null })),
   };
-  cacheSet(key, result, CACHE_DAYS, storage, now.getTime());
+  if (sea !== undefined) cacheSet(key, result, CACHE_DAYS, storage, now.getTime());
   return result;
 }

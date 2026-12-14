@@ -21,7 +21,7 @@ test('nearestAirport reports distance to a far airport', () => {
 test('nearestAirport prefers a large airport within 150 km over a closer medium one', () => {
   const p = { lat: 0, lon: 0 };
   const big = ap('BIG', 0.36, 0); // ~40 km
-  const med = ap('MED', 0.09, 0, false); // ~10 km
+  const med = ap('MED', 0.225, 0, false); // ~25 km
   assert.equal(nearestAirport(p, [med, big]).airport.iata, 'BIG');
 });
 
@@ -45,4 +45,26 @@ test('climatePoint uses the nearest airport for islands and regions', () => {
 test('climatePoint keeps the area centre when no airport within 150 km', () => {
   const p = { lat: 0, lon: 0, area: true };
   assert.deepEqual(climatePoint(p, [ap('FAR', 3, 0)]), { lat: 0, lon: 0 });
+});
+
+test('nearestAirport keeps an airport right next to the place (island case)', () => {
+  // Mykonos: own medium airport ~5 km away, large Santorini airport ~117 km away
+  const p = { lat: 37.45, lon: 25.35 };
+  const jmk = ap('JMK', 37.435, 25.348, false);
+  const jtr = ap('JTR', 36.399, 25.479);
+  assert.equal(nearestAirport(p, [jtr, jmk]).airport.iata, 'JMK');
+});
+
+test('climatePoint uses the plain nearest airport, not the preferred large one', () => {
+  const p = { lat: 0, lon: 0, area: true };
+  const big = ap('BIG', 0.9, 0); // ~100 km
+  const med = ap('MED', 0.45, 0, false); // ~50 km
+  assert.deepEqual(climatePoint(p, [big, med]), { lat: 0.45, lon: 0 });
+});
+
+test('nearestAirport prefers a large hub within 50 km over a closer small airport (London case)', () => {
+  const p = { lat: 51.507, lon: -0.128 };
+  const lcy = ap('LCY', 51.505, 0.055, false); // ~13 km
+  const lhr = ap('LHR', 51.47, -0.4543); // ~23 km
+  assert.equal(nearestAirport(p, [lcy, lhr]).airport.iata, 'LHR');
 });

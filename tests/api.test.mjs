@@ -27,14 +27,14 @@ function seaHourly(value) {
 }
 
 // seaAt(lat, lon) -> number|null decides whether a marine point has water.
-function fakeFetch({ landStatus = 200, seaAt = () => 27, geo } = {}) {
+function fakeFetch({ landStatus = 200, seaAt = () => 27, seaStatus = 200, geo } = {}) {
   const calls = [];
   const fn = async url => {
     calls.push(url);
     const u = new URL(url);
     if (u.host.startsWith('geocoding')) return json(geo ?? {});
     if (u.host.startsWith('archive')) return landStatus === 200 ? json({ daily: landDaily() }) : json({}, landStatus);
-    if (u.host.startsWith('marine')) return json({ hourly: seaHourly(seaAt(Number(u.searchParams.get('latitude')), Number(u.searchParams.get('longitude')))) });
+    if (u.host.startsWith('marine')) return seaStatus !== 200 ? json({}, seaStatus) : json({ hourly: seaHourly(seaAt(Number(u.searchParams.get('latitude')), Number(u.searchParams.get('longitude')))) });
     throw new Error('unexpected ' + url);
   };
   return { fn, calls };
@@ -126,4 +126,15 @@ test('geocode flags islands and regions as areas', async () => {
     { name: 'Sem código', country: 'X', latitude: 1, longitude: 1, population: 1 },
   ] } });
   assert.deepEqual((await geocode('bali', { fetchFn: fn })).map(p => p.area), [true, false, false]);
+});
+
+test('a rate-limited sea request is not cached as inland', async () => {
+  const storage = fakeStorage();
+  const limited = fakeFetch({ seaStatus: 429 });
+  const first = await fetchClimate(place, { fetchFn: limited.fn, storage, now: NOW });
+  assert.equal(first.coastal, false);
+  const ok = fakeFetch();
+  const second = await fetchClimate(place, { fetchFn: ok.fn, storage, now: NOW });
+  assert.ok(ok.calls.length > 0, 'expected a fresh request');
+  assert.equal(second.coastal, true);
 });

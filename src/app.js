@@ -38,9 +38,11 @@ function cityInput(initial, onPick) {
   let active = 0;
   let timer = null;
   let requestId = 0;
+  let current = initial;
 
   const close = () => { list.hidden = true; };
   const pick = place => {
+    current = place;
     input.value = placeLabel(place);
     close();
     onPick(place);
@@ -84,7 +86,13 @@ function cityInput(initial, onPick) {
     else if (e.key === 'Enter') { pick(results[active]); e.preventDefault(); }
     else if (e.key === 'Escape') close();
   });
-  input.addEventListener('blur', close);
+  input.addEventListener('blur', () => {
+    // Text not picked from the list must not look like the active place.
+    requestId++;
+    clearTimeout(timer);
+    close();
+    input.value = current ? placeLabel(current) : '';
+  });
   input.addEventListener('focus', () => input.select());
 
   return el('div', { className: 'city' }, input, list);
