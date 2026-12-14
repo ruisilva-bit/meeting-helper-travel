@@ -1,0 +1,138 @@
+{
+ "name": "Cancún, México",
+ "coastal": true,
+ "months": [
+  {
+   "month": 1,
+   "tMax": 26.5,
+   "tMin": 21.6,
+   "rainProb": 0.48,
+   "rainMm": 82,
+   "sunHours": 9.4,
+   "humidity": 77,
+   "windMax": 19,
+   "sea": 26.7
+  },
+  {
+   "month": 2,
+   "tMax": 27.2,
+   "tMin": 22,
+   "rainProb": 0.43,
+   "rainMm": 52,
+   "sunHours": 10.6,
+   "humidity": 76,
+   "windMax": 19,
+   "sea": 26.5
+  },
+  {
+   "month": 3,
+   "tMax": 28.6,
+   "tMin": 23.3,
+   "rainProb": 0.34,
+   "rainMm": 37,
+   "sunHours": 11.5,
+   "humidity": 73,
+   "windMax": 21,
+   "sea": 27.1
+  },
+  {
+   "month": 4,
+   "tMax": 29.5,
+   "tMin": 23.9,
+   "rainProb": 0.23,
+   "rainMm": 34,
+   "sunHours": 11.8,
+   "humidity": 73,
+   "windMax": 21,
+   "sea": 27.3
+  },
+  {
+   "month": 5,
+   "tMax": 30.9,
+   "tMin": 25.1,
+   "rainProb": 0.34,
+   "rainMm": 59,
+   "sunHours": 12,
+   "humidity": 75,
+   "windMax": 19,
+   "sea": 27.8
+  },
+  {
+   "month": 6,
+   "tMax": 30.4,
+   "tMin": 25.1,
+   "rainProb": 0.69,
+   "rainMm": 220,
+   "sunHours": 10.7,
+   "humidity": 82,
+   "windMax": 19,
+   "sea": 28.6
+  },
+  {
+   "month": 7,
+   "tMax": 31.4,
+   "tMin": 25.7,
+   "rainProb": 0.58,
+   "rainMm": 113,
+   "sunHours": 11.6,
+   "humidity": 80,
+   "windMax": 16,
+   "sea": 28.9
+  },
+  {
+   "month": 8,
+   "tMax": 31.6,
+   "tMin": 25.4,
+   "rainProb": 0.69,
+   "rainMm": 136,
+   "sunHours": 11.4,
+   "humidity": 80,
+   "windMax": 15,
+   "sea": 29.5
+  },
+  {
+   "month": 9,
+   "tMax": 31,
+   "tMin": 24.9,
+   "rainProb": 0.69,
+   "rainMm": 181,
+   "sunHours": 10.5,
+   "humidity": 83,
+   "windMax": 14,
+   "sea": 29.5
+  },
+  {
+   "month": 10,
+   "tMax": 30,
+   "tMin": 24,
+   "rainProb": 0.68,
+   "rainMm": 129,
+   "sunHours": 10.1,
+   "humidity": 79,
+   "windMax": 15,
+   "sea": 29.3
+  },
+  {
+   "month": 11,
+   "tMax": 28.4,
+   "tMin": 22.7,
+   "rainProb": 0.55,
+   "rainMm": 120,
+   "sunHours": 10.2,
+   "humidity": 80,
+   "windMax": 16,
+   "sea": 28.5
+  },
+  {
+   "month": 12,
+   "tMax": 27.3,
+   "tMin": 22.3,
+   "rainProb": 0.49,
+   "rainMm": 98,
+   "sunHours": 9.6,
+   "humidity": 77,
+   "windMax": 17,
+   "sea": 27.6
+  }
+ ]
+}

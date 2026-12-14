@@ -1,0 +1,138 @@
+{
+ "name": "Paris, França",
+ "coastal": false,
+ "months": [
+  {
+   "month": 1,
+   "tMax": 7.1,
+   "tMin": 1.6,
+   "rainProb": 0.41,
+   "rainMm": 82,
+   "sunHours": 3.3,
+   "humidity": 86,
+   "windMax": 21,
+   "sea": null
+  },
+  {
+   "month": 2,
+   "tMax": 9.8,
+   "tMin": 3.1,
+   "rainProb": 0.33,
+   "rainMm": 47,
+   "sunHours": 4.9,
+   "humidity": 81,
+   "windMax": 20,
+   "sea": null
+  },
+  {
+   "month": 3,
+   "tMax": 12.9,
+   "tMin": 4.1,
+   "rainProb": 0.41,
+   "rainMm": 60,
+   "sunHours": 7.7,
+   "humidity": 77,
+   "windMax": 19,
+   "sea": null
+  },
+  {
+   "month": 4,
+   "tMax": 15.4,
+   "tMin": 5.7,
+   "rainProb": 0.35,
+   "rainMm": 57,
+   "sunHours": 9.9,
+   "humidity": 70,
+   "windMax": 19,
+   "sea": null
+  },
+  {
+   "month": 5,
+   "tMax": 19.3,
+   "tMin": 9.8,
+   "rainProb": 0.41,
+   "rainMm": 76,
+   "sunHours": 11,
+   "humidity": 70,
+   "windMax": 18,
+   "sea": null
+  },
+  {
+   "month": 6,
+   "tMax": 24.3,
+   "tMin": 14,
+   "rainProb": 0.4,
+   "rainMm": 82,
+   "sunHours": 12.1,
+   "humidity": 68,
+   "windMax": 17,
+   "sea": null
+  },
+  {
+   "month": 7,
+   "tMax": 24.9,
+   "tMin": 15.1,
+   "rainProb": 0.37,
+   "rainMm": 89,
+   "sunHours": 11.8,
+   "humidity": 66,
+   "windMax": 17,
+   "sea": null
+  },
+  {
+   "month": 8,
+   "tMax": 25.1,
+   "tMin": 15.2,
+   "rainProb": 0.32,
+   "rainMm": 69,
+   "sunHours": 10.9,
+   "humidity": 67,
+   "windMax": 16,
+   "sea": null
+  },
+  {
+   "month": 9,
+   "tMax": 21.6,
+   "tMin": 12.6,
+   "rainProb": 0.4,
+   "rainMm": 78,
+   "sunHours": 8.9,
+   "humidity": 76,
+   "windMax": 17,
+   "sea": null
+  },
+  {
+   "month": 10,
+   "tMax": 17.6,
+   "tMin": 9.7,
+   "rainProb": 0.42,
+   "rainMm": 85,
+   "sunHours": 6.7,
+   "humidity": 82,
+   "windMax": 19,
+   "sea": null
+  },
+  {
+   "month": 11,
+   "tMax": 11.2,
+   "tMin": 5.5,
+   "rainProb": 0.43,
+   "rainMm": 73,
+   "sunHours": 4.5,
+   "humidity": 86,
+   "windMax": 19,
+   "sea": null
+  },
+  {
+   "month": 12,
+   "tMax": 8.6,
+   "tMin": 3.7,
+   "rainProb": 0.38,
+   "rainMm": 70,
+   "sunHours": 3,
+   "humidity": 88,
+   "windMax": 19,
+   "sea": null
+  }
+ ]
+}

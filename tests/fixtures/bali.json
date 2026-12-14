@@ -1,0 +1,138 @@
+{
+ "name": "Bali (DPS), Indonésia",
+ "coastal": true,
+ "months": [
+  {
+   "month": 1,
+   "tMax": 29,
+   "tMin": 25.6,
+   "rainProb": 0.92,
+   "rainMm": 326,
+   "sunHours": 8.8,
+   "humidity": 81,
+   "windMax": 20,
+   "sea": 29.5
+  },
+  {
+   "month": 2,
+   "tMax": 29,
+   "tMin": 25.4,
+   "rainProb": 0.95,
+   "rainMm": 308,
+   "sunHours": 9.1,
+   "humidity": 84,
+   "windMax": 18,
+   "sea": 30.1
+  },
+  {
+   "month": 3,
+   "tMax": 29.5,
+   "tMin": 25.7,
+   "rainProb": 0.88,
+   "rainMm": 211,
+   "sunHours": 10.2,
+   "humidity": 82,
+   "windMax": 15,
+   "sea": 30.1
+  },
+  {
+   "month": 4,
+   "tMax": 29.4,
+   "tMin": 25.7,
+   "rainProb": 0.67,
+   "rainMm": 117,
+   "sunHours": 10.3,
+   "humidity": 80,
+   "windMax": 15,
+   "sea": 29.8
+  },
+  {
+   "month": 5,
+   "tMax": 29.4,
+   "tMin": 26.1,
+   "rainProb": 0.59,
+   "rainMm": 80,
+   "sunHours": 10.8,
+   "humidity": 78,
+   "windMax": 19,
+   "sea": 29.4
+  },
+  {
+   "month": 6,
+   "tMax": 28.9,
+   "tMin": 25.6,
+   "rainProb": 0.62,
+   "rainMm": 74,
+   "sunHours": 10.7,
+   "humidity": 76,
+   "windMax": 20,
+   "sea": 28.7
+  },
+  {
+   "month": 7,
+   "tMax": 28.2,
+   "tMin": 25.1,
+   "rainProb": 0.54,
+   "rainMm": 59,
+   "sunHours": 10.8,
+   "humidity": 74,
+   "windMax": 22,
+   "sea": 27.9
+  },
+  {
+   "month": 8,
+   "tMax": 28.4,
+   "tMin": 24.5,
+   "rainProb": 0.61,
+   "rainMm": 63,
+   "sunHours": 11,
+   "humidity": 76,
+   "windMax": 21,
+   "sea": 27.8
+  },
+  {
+   "month": 9,
+   "tMax": 28.9,
+   "tMin": 24.6,
+   "rainProb": 0.66,
+   "rainMm": 76,
+   "sunHours": 11.3,
+   "humidity": 78,
+   "windMax": 19,
+   "sea": 28.4
+  },
+  {
+   "month": 10,
+   "tMax": 29.9,
+   "tMin": 25.1,
+   "rainProb": 0.62,
+   "rainMm": 84,
+   "sunHours": 11.4,
+   "humidity": 77,
+   "windMax": 16,
+   "sea": 29.2
+  },
+  {
+   "month": 11,
+   "tMax": 30,
+   "tMin": 25.5,
+   "rainProb": 0.8,
+   "rainMm": 128,
+   "sunHours": 10.5,
+   "humidity": 79,
+   "windMax": 14,
+   "sea": 29.7
+  },
+  {
+   "month": 12,
+   "tMax": 29.7,
+   "tMin": 25.7,
+   "rainProb": 0.83,
+   "rainMm": 260,
+   "sunHours": 9.7,
+   "humidity": 79,
+   "windMax": 18,
+   "sea": 29.9
+  }
+ ]
+}

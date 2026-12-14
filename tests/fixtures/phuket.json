@@ -1,0 +1,138 @@
+{
+ "name": "Phuket, Tailândia",
+ "coastal": true,
+ "months": [
+  {
+   "month": 1,
+   "tMax": 30.3,
+   "tMin": 24.3,
+   "rainProb": 0.37,
+   "rainMm": 43,
+   "sunHours": 10.7,
+   "humidity": 77,
+   "windMax": 16,
+   "sea": 29.3
+  },
+  {
+   "month": 2,
+   "tMax": 31.7,
+   "tMin": 24.6,
+   "rainProb": 0.3,
+   "rainMm": 50,
+   "sunHours": 10.8,
+   "humidity": 74,
+   "windMax": 16,
+   "sea": 29.9
+  },
+  {
+   "month": 3,
+   "tMax": 32.4,
+   "tMin": 25.1,
+   "rainProb": 0.44,
+   "rainMm": 92,
+   "sunHours": 10.8,
+   "humidity": 75,
+   "windMax": 15,
+   "sea": 30.6
+  },
+  {
+   "month": 4,
+   "tMax": 31.8,
+   "tMin": 25.2,
+   "rainProb": 0.65,
+   "rainMm": 131,
+   "sunHours": 10.6,
+   "humidity": 80,
+   "windMax": 13,
+   "sea": 31.4
+  },
+  {
+   "month": 5,
+   "tMax": 30.7,
+   "tMin": 25.5,
+   "rainProb": 0.85,
+   "rainMm": 229,
+   "sunHours": 9.2,
+   "humidity": 83,
+   "windMax": 14,
+   "sea": 31.6
+  },
+  {
+   "month": 6,
+   "tMax": 30,
+   "tMin": 25.3,
+   "rainProb": 0.71,
+   "rainMm": 196,
+   "sunHours": 9.3,
+   "humidity": 82,
+   "windMax": 15,
+   "sea": 30.7
+  },
+  {
+   "month": 7,
+   "tMax": 29.9,
+   "tMin": 25.2,
+   "rainProb": 0.68,
+   "rainMm": 183,
+   "sunHours": 8.8,
+   "humidity": 83,
+   "windMax": 16,
+   "sea": 30.4
+  },
+  {
+   "month": 8,
+   "tMax": 29.7,
+   "tMin": 24.8,
+   "rainProb": 0.76,
+   "rainMm": 219,
+   "sunHours": 9,
+   "humidity": 83,
+   "windMax": 15,
+   "sea": 30.6
+  },
+  {
+   "month": 9,
+   "tMax": 29.1,
+   "tMin": 24.6,
+   "rainProb": 0.8,
+   "rainMm": 252,
+   "sunHours": 8.2,
+   "humidity": 85,
+   "windMax": 16,
+   "sea": 29.5
+  },
+  {
+   "month": 10,
+   "tMax": 29.3,
+   "tMin": 24.2,
+   "rainProb": 0.9,
+   "rainMm": 296,
+   "sunHours": 8.5,
+   "humidity": 87,
+   "windMax": 13,
+   "sea": 30.1
+  },
+  {
+   "month": 11,
+   "tMax": 28.9,
+   "tMin": 24.2,
+   "rainProb": 0.88,
+   "rainMm": 301,
+   "sunHours": 7.9,
+   "humidity": 87,
+   "windMax": 14,
+   "sea": 29.5
+  },
+  {
+   "month": 12,
+   "tMax": 29.6,
+   "tMin": 24.2,
+   "rainProb": 0.54,
+   "rainMm": 128,
+   "sunHours": 9.7,
+   "humidity": 81,
+   "windMax": 15,
+   "sea": 29.2
+  }
+ ]
+}

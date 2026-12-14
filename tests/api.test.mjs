@@ -64,7 +64,7 @@ test('fetchClimate returns land stats plus sea temps for a coastal point', async
   assert.equal(c.months[7].tMax, 30);
   assert.equal(c.months[7].sea, 27);
   const land = calls.find(u => u.includes('archive'));
-  assert.match(land, /start_date=2016-01-01/);
+  assert.match(land, /start_date=2021-01-01/);
   assert.match(land, /end_date=2025-12-31/);
 });
 
@@ -109,4 +109,12 @@ test('geocode ranks results by population so famous places come first', async ()
     { name: 'Sem população', country: 'X', latitude: 1, longitude: 1 },
   ] } });
   assert.deepEqual((await geocode('bali', { fetchFn: fn })).map(p => p.country), ['Indonésia', 'Índia', 'X']);
+});
+
+test('fetchClimate asks for only 2 years of sea history to stay under the rate limit', async () => {
+  const { fn, calls } = fakeFetch();
+  await fetchClimate(place, { fetchFn: fn, storage: fakeStorage(), now: NOW });
+  const full = calls.filter(u => u.includes('marine')).find(u => !/start_date=2025-07-01/.test(u));
+  assert.match(full, /start_date=2024-01-01/);
+  assert.match(full, /end_date=2025-12-31/);
 });

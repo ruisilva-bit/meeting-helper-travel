@@ -7,7 +7,10 @@ const GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
 const MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
 const LAND_VARS = 'temperature_2m_max,temperature_2m_min,precipitation_sum,sunshine_duration,relative_humidity_2m_mean,wind_speed_10m_max';
-const SEA_HISTORY_START = '2022-01-01';
+// Open-Meteo weighs calls by volume (each ~2 weeks of data counts as a call,
+// 600 calls/minute on the free plan), so history windows are kept short.
+const LAND_YEARS = 5;
+const SEA_YEARS = 2;
 const CACHE_DAYS = 30;
 
 export class ClimateUnavailable extends Error {
@@ -60,7 +63,7 @@ async function fetchSea(fetchFn, place, lastYear) {
   try {
     const point = await findSeaPoint(fetchFn, place, `${lastYear}-07-01`);
     if (!point) return null;
-    const data = await getJson(fetchFn, `${MARINE_URL}?${qs({ latitude: point.lat, longitude: point.lon, start_date: SEA_HISTORY_START, end_date: `${lastYear}-12-31`, hourly: 'sea_surface_temperature' })}`);
+    const data = await getJson(fetchFn, `${MARINE_URL}?${qs({ latitude: point.lat, longitude: point.lon, start_date: `${lastYear - SEA_YEARS + 1}-01-01`, end_date: `${lastYear}-12-31`, hourly: 'sea_surface_temperature' })}`);
     const temps = monthlySeaTemps(data.hourly);
     return temps.some(t => t !== null) ? temps : null;
   } catch {
@@ -70,7 +73,7 @@ async function fetchSea(fetchFn, place, lastYear) {
 
 async function fetchLand(fetchFn, place, year) {
   try {
-    const url = `${ARCHIVE_URL}?${qs({ latitude: place.lat, longitude: place.lon, start_date: `${year - 10}-01-01`, end_date: `${year - 1}-12-31`, daily: LAND_VARS, timezone: 'auto' })}`;
+    const url = `${ARCHIVE_URL}?${qs({ latitude: place.lat, longitude: place.lon, start_date: `${year - LAND_YEARS}-01-01`, end_date: `${year - 1}-12-31`, daily: LAND_VARS, timezone: 'auto' })}`;
     const data = await getJson(fetchFn, url);
     return monthlyLandStats(data.daily);
   } catch (e) {

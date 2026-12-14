@@ -1,0 +1,138 @@
+{
+ "name": "Madrid, Espanha",
+ "coastal": false,
+ "months": [
+  {
+   "month": 1,
+   "tMax": 10.5,
+   "tMin": 1.4,
+   "rainProb": 0.23,
+   "rainMm": 46,
+   "sunHours": 6.7,
+   "humidity": 78,
+   "windMax": 16,
+   "sea": null
+  },
+  {
+   "month": 2,
+   "tMax": 14.3,
+   "tMin": 3.1,
+   "rainProb": 0.21,
+   "rainMm": 24,
+   "sunHours": 8.5,
+   "humidity": 71,
+   "windMax": 16,
+   "sea": null
+  },
+  {
+   "month": 3,
+   "tMax": 15.7,
+   "tMin": 5.2,
+   "rainProb": 0.38,
+   "rainMm": 103,
+   "sunHours": 8.2,
+   "humidity": 67,
+   "windMax": 19,
+   "sea": null
+  },
+  {
+   "month": 4,
+   "tMax": 19.8,
+   "tMin": 7.7,
+   "rainProb": 0.27,
+   "rainMm": 60,
+   "sunHours": 11,
+   "humidity": 58,
+   "windMax": 18,
+   "sea": null
+  },
+  {
+   "month": 5,
+   "tMax": 24.6,
+   "tMin": 11.6,
+   "rainProb": 0.21,
+   "rainMm": 43,
+   "sunHours": 12.7,
+   "humidity": 50,
+   "windMax": 18,
+   "sea": null
+  },
+  {
+   "month": 6,
+   "tMax": 30.2,
+   "tMin": 17.1,
+   "rainProb": 0.19,
+   "rainMm": 30,
+   "sunHours": 12.9,
+   "humidity": 44,
+   "windMax": 18,
+   "sea": null
+  },
+  {
+   "month": 7,
+   "tMax": 34.7,
+   "tMin": 20.1,
+   "rainProb": 0.01,
+   "rainMm": 3,
+   "sunHours": 13.9,
+   "humidity": 31,
+   "windMax": 19,
+   "sea": null
+  },
+  {
+   "month": 8,
+   "tMax": 34.6,
+   "tMin": 20.6,
+   "rainProb": 0.06,
+   "rainMm": 6,
+   "sunHours": 12.7,
+   "humidity": 32,
+   "windMax": 18,
+   "sea": null
+  },
+  {
+   "month": 9,
+   "tMax": 26.5,
+   "tMin": 14.9,
+   "rainProb": 0.21,
+   "rainMm": 77,
+   "sunHours": 10.8,
+   "humidity": 54,
+   "windMax": 16,
+   "sea": null
+  },
+  {
+   "month": 10,
+   "tMax": 22.4,
+   "tMin": 11.8,
+   "rainProb": 0.28,
+   "rainMm": 73,
+   "sunHours": 8.5,
+   "humidity": 64,
+   "windMax": 16,
+   "sea": null
+  },
+  {
+   "month": 11,
+   "tMax": 14.7,
+   "tMin": 6,
+   "rainProb": 0.22,
+   "rainMm": 40,
+   "sunHours": 7.4,
+   "humidity": 79,
+   "windMax": 16,
+   "sea": null
+  },
+  {
+   "month": 12,
+   "tMax": 11.4,
+   "tMin": 3.4,
+   "rainProb": 0.23,
+   "rainMm": 50,
+   "sunHours": 6,
+   "humidity": 83,
+   "windMax": 13,
+   "sea": null
+  }
+ ]
+}
