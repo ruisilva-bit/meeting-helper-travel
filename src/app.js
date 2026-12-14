@@ -229,7 +229,7 @@ function renderClimate() {
     coastal && w.sea != null ? fact('🌊', `mar ${Math.round(w.sea)} °C`) : null,
     fact('☔', w.rainMm != null ? [`${w.rainMm} mm/mês`, rainDays].filter(Boolean).join(' · ') : null),
     fact('☀', w.sunHours != null ? `${w.sunHours} h sol/dia` : null),
-    fact('🌅', daylight != null ? `${Math.round(daylight)}h luz` : null),
+    fact('🌅', daylight != null && (daylight <= 8 || daylight >= 17) ? `${Math.round(daylight)}h luz do dia` : null),
     fact('💧', w.humidity != null ? `humidade ${w.humidity}%` : null),
     fact('💨', w.windMax != null ? `vento até ${w.windMax} km/h` : null),
   );
