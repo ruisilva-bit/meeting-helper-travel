@@ -1,0 +1,94 @@
+// All Open-Meteo access lives here. To move to the paid plan, add `apikey`
+// to the URLs below (and switch hosts to the customer-* variants).
+import { cacheGet, cacheSet } from './cache.js';
+import { monthlyLandStats, monthlySeaTemps } from './climate.js';
+
+const GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+const ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive';
+const MARINE_URL = 'https://marine-api.open-meteo.com/v1/marine';
+const LAND_VARS = 'temperature_2m_max,temperature_2m_min,precipitation_sum,sunshine_duration,relative_humidity_2m_mean,wind_speed_10m_max';
+const SEA_HISTORY_START = '2022-01-01';
+const CACHE_DAYS = 30;
+
+export class ClimateUnavailable extends Error {
+  constructor(cause) {
+    super('clima indisponível');
+    this.name = 'ClimateUnavailable';
+    this.cause = cause;
+  }
+}
+
+async function getJson(fetchFn, url) {
+  const res = await fetchFn(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+const qs = params => new URLSearchParams(params).toString();
+
+export async function geocode(query, { fetchFn = fetch } = {}) {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const data = await getJson(fetchFn, `${GEO_URL}?${qs({ name: q, count: 6, language: 'pt', format: 'json' })}`);
+  return [...(data.results || [])]
+    .sort((a, b) => (b.population || 0) - (a.population || 0))
+    .map(r => ({ name: r.name, country: r.country ?? '', admin1: r.admin1 ?? '', lat: r.latitude, lon: r.longitude }));
+}
+
+const DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+const ring = (p, step) => DIRECTIONS.map(([dy, dx]) => ({ lat: p.lat + dy * step, lon: p.lon + dx * step }));
+
+async function hasSea(fetchFn, point, day) {
+  try {
+    const data = await getJson(fetchFn, `${MARINE_URL}?${qs({ latitude: point.lat, longitude: point.lon, start_date: day, end_date: day, hourly: 'sea_surface_temperature' })}`);
+    return (data.hourly?.sea_surface_temperature || []).some(v => typeof v === 'number');
+  } catch {
+    return false;
+  }
+}
+
+async function findSeaPoint(fetchFn, place, day) {
+  for (const candidates of [[place], ring(place, 0.2), ring(place, 0.4)]) {
+    const found = await Promise.all(candidates.map(p => hasSea(fetchFn, p, day)));
+    const i = found.indexOf(true);
+    if (i >= 0) return candidates[i];
+  }
+  return null;
+}
+
+async function fetchSea(fetchFn, place, lastYear) {
+  try {
+    const point = await findSeaPoint(fetchFn, place, `${lastYear}-07-01`);
+    if (!point) return null;
+    const data = await getJson(fetchFn, `${MARINE_URL}?${qs({ latitude: point.lat, longitude: point.lon, start_date: SEA_HISTORY_START, end_date: `${lastYear}-12-31`, hourly: 'sea_surface_temperature' })}`);
+    const temps = monthlySeaTemps(data.hourly);
+    return temps.some(t => t !== null) ? temps : null;
+  } catch {
+    return null; // sea data is optional: never break the climate block
+  }
+}
+
+async function fetchLand(fetchFn, place, year) {
+  try {
+    const url = `${ARCHIVE_URL}?${qs({ latitude: place.lat, longitude: place.lon, start_date: `${year - 10}-01-01`, end_date: `${year - 1}-12-31`, daily: LAND_VARS, timezone: 'auto' })}`;
+    const data = await getJson(fetchFn, url);
+    return monthlyLandStats(data.daily);
+  } catch (e) {
+    throw new ClimateUnavailable(e);
+  }
+}
+
+export async function fetchClimate(place, { fetchFn = fetch, storage = globalThis.localStorage, now = new Date() } = {}) {
+  const key = `climate:${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
+  const cached = cacheGet(key, storage, now.getTime());
+  if (cached) return cached;
+
+  const year = now.getFullYear();
+  const [months, sea] = await Promise.all([fetchLand(fetchFn, place, year), fetchSea(fetchFn, place, year - 1)]);
+  const result = {
+    coastal: sea !== null,
+    months: months.map((m, i) => ({ ...m, sea: sea ? sea[i] : null })),
+  };
+  cacheSet(key, result, CACHE_DAYS, storage, now.getTime());
+  return result;
+}
