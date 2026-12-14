@@ -55,11 +55,16 @@ test('nearestAirport keeps an airport right next to the place (island case)', ()
   assert.equal(nearestAirport(p, [jtr, jmk]).airport.iata, 'JMK');
 });
 
-test('climatePoint uses the plain nearest airport, not the preferred large one', () => {
-  const p = { lat: 0, lon: 0, area: true };
-  const big = ap('BIG', 0.9, 0); // ~100 km
-  const med = ap('MED', 0.45, 0, false); // ~50 km
-  assert.deepEqual(climatePoint(p, [big, med]), { lat: 0.45, lon: 0 });
+test('climatePoint uses the main airport for a country or atoll centre (Maldives case)', () => {
+  const p = { lat: 3.2, lon: 73, area: true };
+  const mle = ap('MLE', 4.19, 73.53); // ~125 km, large
+  const small = ap('GAN', 2.7, 73.2, false); // ~60 km, small
+  assert.deepEqual(climatePoint(p, [small, mle]), { lat: 4.19, lon: 73.53 });
+});
+
+test("climatePoint keeps an island's own airport (Mykonos case)", () => {
+  const p = { lat: 37.45, lon: 25.35, area: true };
+  assert.deepEqual(climatePoint(p, [ap('JTR', 36.399, 25.479), ap('JMK', 37.435, 25.348, false)]), { lat: 37.435, lon: 25.348 });
 });
 
 test('nearestAirport prefers a large hub within 50 km over a closer small airport (London case)', () => {

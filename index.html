@@ -9,24 +9,31 @@
 <body>
   <header class="bar">
     <h1>Clima &amp; Voos</h1>
-    <label>Mês
-      <select id="month"></select>
-    </label>
-    <label>Perfil
-      <select id="profile"></select>
-    </label>
   </header>
 
   <main>
-    <ol id="legs" class="legs"></ol>
-    <button id="add-leg" type="button" class="add">+ destino</button>
-    <p id="total" class="total" hidden></p>
+    <section class="panel" aria-labelledby="climate-title">
+      <h2 id="climate-title">☀ Clima</h2>
+      <div class="row">
+        <div id="climate-city"></div>
+        <label>Mês <select id="month"></select></label>
+        <label>Perfil <select id="profile"></select></label>
+      </div>
+      <div id="climate-result" class="climate"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="flight-title">
+      <h2 id="flight-title">✈ Voo</h2>
+      <ol id="legs" class="legs"></ol>
+      <button id="add-leg" type="button" class="add">+ destino</button>
+      <p id="total" class="total" hidden></p>
+    </section>
   </main>
 
   <footer>
-    Valores aproximados: clima = médias dos últimos anos; tempo de voo estimado pela distância.
-    Dados meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) ·
-    Aeroportos: <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a>
+    Clima: normais climáticas 1991–2020 de estações meteorológicas (OMM / NOAA NCEI, GHCN-Daily); onde não há estação, estimativa por modelo
+    (<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, CC BY 4.0), que também fornece mar, humidade e vento.
+    Tempo de voo estimado pela distância. Aeroportos: <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a>.
   </footer>
 
   <script type="module" src="src/app.js"></script>

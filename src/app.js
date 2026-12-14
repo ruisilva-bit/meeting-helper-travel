@@ -1,7 +1,8 @@
 import { loadAirports } from './airports.js';
 import { nearestAirport, climatePoint } from './geo.js';
 import { estimateLeg, sumLegs, formatDuration, formatRange } from './flight.js';
-import { geocode, fetchClimate, ClimateUnavailable } from './api.js';
+import { geocode, fetchClimate, fetchSea, fetchExtras } from './api.js';
+import { loadStations, nearestStation, stationMonths } from './normals.js';
 import { scoreMonth, PROFILES } from './score.js';
 
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
@@ -17,7 +18,8 @@ const state = {
   legs: [{ to: null, stops: 'auto' }],
 };
 let airports = [];
-const climates = new Map(); // key -> { status: 'loading'|'ok'|'error', data }
+let stations = [];
+let climate = null; // { place, status, months, coastal, source }
 
 const $ = sel => document.querySelector(sel);
 const el = (tag, props = {}, ...children) => {
@@ -26,7 +28,6 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const placeLabel = p => [p.name, p.admin1 && p.admin1 !== p.name ? p.admin1 : null, p.country].filter(Boolean).join(', ');
-const climateKey = p => `${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
 const fromOf = i => (i === 0 ? state.origin : state.legs[i - 1].to);
 
 /* ---------- city input with autocomplete ---------- */
@@ -98,17 +99,44 @@ function cityInput(initial, onPick) {
   return el('div', { className: 'city' }, input, list);
 }
 
-/* ---------- climate ---------- */
+/* ---------- climate section ---------- */
+
+const SOURCE_LABEL = {
+  W: 'normais oficiais OMM 1991–2020',
+  G: 'médias 1991–2020 (NOAA GHCN)',
+};
 
 function loadClimate(place) {
   const point = climatePoint(place, airports);
-  const key = climateKey(place);
-  if (climates.has(key) && climates.get(key).status !== 'error') return; // errors retry on next pick
-  climates.set(key, { status: 'loading' });
-  fetchClimate({ ...place, ...point })
-    .then(data => climates.set(key, { status: 'ok', data }))
-    .catch(err => climates.set(key, { status: 'error', error: err instanceof ClimateUnavailable ? err : new ClimateUnavailable(err) }))
-    .finally(renderResults);
+  const lookup = { ...point, elevation: place.area ? null : place.elevation };
+  const found = nearestStation(lookup, stations);
+  const entry = { place, status: 'loading', months: null, coastal: false, source: null };
+  climate = entry;
+  const update = () => { if (climate === entry) renderClimate(); };
+
+  if (found) {
+    entry.status = 'ok';
+    entry.months = stationMonths(found.station);
+    entry.source = { kind: found.station.src, name: found.station.name, distanceKm: found.distanceKm };
+    update();
+    fetchSea(point).then(sea => {
+      if (!sea) return;
+      entry.coastal = true;
+      entry.months = entry.months.map((m, i) => ({ ...m, sea: sea[i] }));
+      update();
+    });
+    fetchExtras(point).then(extras => {
+      if (!extras) return;
+      entry.months = entry.months.map((m, i) => ({ ...m, humidity: extras[i].humidity, windMax: extras[i].windMax, sunHours: m.sunHours ?? extras[i].sunHours }));
+      update();
+    });
+  } else {
+    update();
+    fetchClimate({ ...place, ...point })
+      .then(data => Object.assign(entry, { status: 'ok', months: data.months.map(m => ({ ...m, rainProb: null })), coastal: data.coastal, source: { kind: 'model' } }))
+      .catch(() => { entry.status = 'error'; })
+      .finally(update);
+  }
 }
 
 function monthTitle(m, result) {
@@ -116,54 +144,78 @@ function monthTitle(m, result) {
     `${MONTHS[m.month - 1]}: ${LEVEL_LABEL[result.level]}`,
     m.tMin != null && m.tMax != null ? `${Math.round(m.tMin)}–${Math.round(m.tMax)} °C` : null,
     m.sea != null ? `mar ${Math.round(m.sea)} °C` : null,
-    m.rainMm != null ? `chuva ${m.rainMm} mm` : null,
+    m.rainMm != null ? `chuva ${m.rainMm} mm` + (m.rainDays != null ? ` · ${Math.round(m.rainDays)} dias` : '') : null,
     m.sunHours != null ? `sol ${m.sunHours} h/dia` : null,
     ...result.notes.map(n => `• ${n}`),
   ];
   return lines.filter(Boolean).join('\n');
 }
 
-function climateBlock(place) {
-  const entry = climates.get(climateKey(place));
-  const title = el('h3', { textContent: `${place.name} · ${MONTHS[state.month - 1]}` });
-  if (!entry || entry.status === 'loading') return el('div', { className: 'climate' }, title, el('p', { className: 'muted', textContent: 'a carregar clima…' }));
-  if (entry.status === 'error') return el('div', { className: 'climate' }, title, el('p', { className: 'muted', textContent: 'clima indisponível (tente de novo daqui a um minuto)' }));
+// 'PARIS_MONTSOURIS' -> 'Paris Montsouris'
+const stationName = name => {
+  const spaced = name.replace(/_/g, ' ');
+  return spaced === spaced.toUpperCase() ? spaced.toLowerCase().replace(/(^|[\s\-/(])\p{L}/gu, c => c.toUpperCase()) : spaced;
+};
 
-  const { months, coastal } = entry.data;
+function sourceLine(source) {
+  if (source.kind === 'model') return 'Fonte: estimativa por modelo (Open-Meteo, últimos anos) — não há estação meteorológica perto.';
+  return `Fonte: estação ${stationName(source.name)} (${Math.round(source.distanceKm)} km) · ${SOURCE_LABEL[source.kind]}. Mar, humidade e vento: Open-Meteo.`;
+}
+
+function renderClimate() {
+  const box = $('#climate-result');
+  if (!climate) { box.replaceChildren(el('p', { className: 'muted', textContent: 'Escolha um destino para ver o clima.' })); return; }
+  const { place, status } = climate;
+  const title = el('h3', { textContent: `${place.name} · ${MONTHS[state.month - 1]}` });
+  if (status === 'loading') { box.replaceChildren(title, el('p', { className: 'muted', textContent: 'a carregar clima…' })); return; }
+  if (status === 'error') { box.replaceChildren(title, el('p', { className: 'muted', textContent: 'clima indisponível (tente escolher o destino de novo daqui a um minuto)' })); return; }
+
+  const { months, coastal, source } = climate;
   const m = months[state.month - 1];
+  const rainDays = m.rainDays != null ? `${Math.round(m.rainDays)} dias c/ chuva (${Math.round(m.rainProb * 100)}%)` : null;
   const fact = (icon, text) => (text == null ? null : el('span', { textContent: `${icon} ${text}` }));
   const facts = el('div', { className: 'facts' },
     fact('🌡', m.tMin != null && m.tMax != null ? `${Math.round(m.tMin)}–${Math.round(m.tMax)} °C` : null),
     coastal && m.sea != null ? fact('🌊', `mar ${Math.round(m.sea)} °C`) : null,
-    fact('☔', m.rainMm != null ? `${m.rainMm} mm/mês · ${Math.round((m.rainProb ?? 0) * 100)}% dias c/ chuva` : null),
+    fact('☔', m.rainMm != null ? [`${m.rainMm} mm/mês`, rainDays].filter(Boolean).join(' · ') : null),
     fact('☀', m.sunHours != null ? `${m.sunHours} h sol/dia` : null),
     fact('💧', m.humidity != null ? `humidade ${m.humidity}%` : null),
     fact('💨', m.windMax != null ? `vento até ${m.windMax} km/h` : null),
   );
 
+  const useDays = source.kind !== 'model';
   const strip = el('div', { className: 'months', role: 'group', ariaLabel: 'Melhor altura para viajar' });
   months.forEach(mm => {
-    const result = scoreMonth(mm, state.profile);
+    const result = scoreMonth(mm, state.profile, { rainDays: useDays });
     const b = el('button', { type: 'button', className: result.level + (mm.month === state.month ? ' selected' : ''), textContent: MONTH_INITIALS[mm.month - 1], title: monthTitle(mm, result) });
     b.addEventListener('click', () => setMonth(mm.month));
     strip.append(b);
   });
 
-  return el('div', { className: 'climate' }, title, facts, strip,
-    el('div', { className: 'legend', textContent: `Melhor altura · ${PROFILES[state.profile]} · 🟩 bom 🟨 razoável 🟥 a evitar (passe o rato para detalhes)` }));
+  box.replaceChildren(title, facts, strip,
+    el('div', { className: 'legend', textContent: `Melhor altura · ${PROFILES[state.profile]} · 🟩 bom 🟨 razoável 🟥 a evitar (passe o rato para detalhes)` }),
+    el('div', { className: 'source', textContent: sourceLine(source) }));
 }
 
-/* ---------- flight ---------- */
+/* ---------- flight section ---------- */
 
-function flightLine(i) {
+function legEstimate(i) {
   const from = fromOf(i);
   const leg = state.legs[i];
-  if (!from || !leg.to) return el('div', { className: 'flight muted', textContent: 'Escolha o destino.' });
-
+  if (!from || !leg.to) return null;
   const a = nearestAirport(from, airports);
   const b = nearestAirport(leg.to, airports);
-  const est = estimateLeg(a.airport, b.airport, leg.stops);
-  const far = [a, b].filter(x => x.distanceKm > FAR_AIRPORT_KM).map(x => `${x.airport.iata} a ${Math.round(x.distanceKm)} km`);
+  return { a, b, est: estimateLeg(a.airport, b.airport, leg.stops) };
+}
+
+function flightLine(i) {
+  const leg = state.legs[i];
+  const r = legEstimate(i);
+  if (!r) return el('div', { className: 'flight muted', textContent: 'Escolha o destino.' });
+  const { a, b, est } = r;
+  // Countries, islands and regions are centred far from their airport by nature.
+  const far = [[fromOf(i), a], [leg.to, b]].filter(([place, x]) => !place.area && x.distanceKm > FAR_AIRPORT_KM).map(([, x]) => x)
+    .map(x => `${x.airport.iata} a ${Math.round(x.distanceKm)} km`);
   const codes = el('span', { className: 'codes', textContent: `${a.airport.iata} → ${b.airport.iata}` });
   const warn = far.length ? el('span', { className: 'warn', textContent: `aeroporto ${far.join(', ')}` }) : null;
 
@@ -179,13 +231,11 @@ function flightLine(i) {
   }
   select.addEventListener('change', () => {
     leg.stops = select.value === 'auto' ? 'auto' : Number(select.value);
-    renderResults();
+    renderFlights();
   });
 
   return el('div', { className: 'flight' }, codes, times, select, warn, el('span', { className: 'muted', textContent: `${est.distanceKm.toLocaleString('pt-PT')} km` }));
 }
-
-/* ---------- rendering ---------- */
 
 function resultsBox(i) {
   const box = el('div', { className: 'results' });
@@ -198,13 +248,9 @@ function renderLegs() {
   list.replaceChildren();
   state.legs.forEach((leg, i) => {
     const origin = i === 0
-      ? cityInput(state.origin, place => { state.origin = place; renderResults(); })
+      ? cityInput(state.origin, place => { state.origin = place; renderFlights(); })
       : el('span', { className: 'fixed-origin', textContent: fromOf(i) ? placeLabel(fromOf(i)) : '…' });
-    const dest = cityInput(leg.to, place => {
-      leg.to = place;
-      loadClimate(place);
-      renderLegs();
-    });
+    const dest = cityInput(leg.to, place => { leg.to = place; renderLegs(); });
     const remove = i > 0 ? el('button', { type: 'button', className: 'remove', title: 'Remover trajeto', textContent: '×' }) : null;
     remove?.addEventListener('click', () => { state.legs.splice(i, 1); renderLegs(); });
 
@@ -212,26 +258,18 @@ function renderLegs() {
       el('div', { className: 'route' }, origin, el('span', { className: 'arrow', textContent: '→' }), dest, remove),
       resultsBox(i)));
   });
-  renderResults();
+  renderFlights();
 }
 
-function renderResults() {
-  document.querySelectorAll('.results').forEach(box => {
-    const i = Number(box.dataset.leg);
-    const leg = state.legs[i];
-    box.replaceChildren(...[flightLine(i), leg?.to ? climateBlock(leg.to) : null].filter(Boolean));
-  });
+function renderFlights() {
+  document.querySelectorAll('.results').forEach(box => box.replaceChildren(flightLine(Number(box.dataset.leg))));
   state.legs.forEach((leg, i) => {
     const fixed = document.querySelectorAll('.leg')[i]?.querySelector('.fixed-origin');
     if (fixed) fixed.textContent = fromOf(i) ? placeLabel(fromOf(i)) : '…';
   });
-
-  const complete = state.legs.filter((leg, i) => leg.to && fromOf(i));
+  const estimates = state.legs.map((_, i) => legEstimate(i)?.est ?? null);
   const total = $('#total');
-  if (complete.length >= 2) {
-    const estimates = state.legs.map((leg, i) => (leg.to && fromOf(i)
-      ? estimateLeg(nearestAirport(fromOf(i), airports).airport, nearestAirport(leg.to, airports).airport, leg.stops)
-      : null));
+  if (estimates.filter(Boolean).length >= 2) {
     const { minMin, maxMin } = sumLegs(estimates);
     total.replaceChildren('Total em viagem: ', el('b', { textContent: formatRange(minMin, maxMin) }));
     total.hidden = false;
@@ -240,15 +278,10 @@ function renderResults() {
   }
 }
 
-function focusDestination(i) {
-  const inputs = document.querySelectorAll('.leg')[i]?.querySelectorAll('input');
-  inputs?.[inputs.length - 1]?.focus();
-}
-
 function setMonth(month) {
   state.month = month;
   $('#month').value = String(month);
-  renderResults();
+  renderClimate();
 }
 
 async function init() {
@@ -258,17 +291,31 @@ async function init() {
 
   for (const [key, label] of Object.entries(PROFILES)) $('#profile').append(el('option', { value: key, textContent: label }));
   $('#profile').value = state.profile;
-  $('#profile').addEventListener('change', e => { state.profile = e.target.value; renderResults(); });
+  $('#profile').addEventListener('change', e => { state.profile = e.target.value; renderClimate(); });
 
   $('#add-leg').addEventListener('click', () => {
     state.legs.push({ to: null, stops: 'auto' });
     renderLegs();
-    focusDestination(state.legs.length - 1);
+    const inputs = document.querySelectorAll('.leg')[state.legs.length - 1]?.querySelectorAll('input');
+    inputs?.[inputs.length - 1]?.focus();
   });
 
-  airports = loadAirports(await (await fetch('data/airports.json')).json());
+  const [airportsJson, climateJson] = await Promise.all([
+    fetch('data/airports.json').then(r => r.json()),
+    fetch('data/climate.json').then(r => r.json()),
+  ]);
+  airports = loadAirports(airportsJson);
+  stations = loadStations(climateJson);
+
+  $('#climate-city').replaceChildren(cityInput(null, place => {
+    loadClimate(place);
+    if (!state.legs[0].to) { state.legs[0].to = place; renderLegs(); }
+  }));
+  renderClimate();
   renderLegs();
-  focusDestination(0);
+  $('#climate-city input').focus();
 }
 
-init();
+init().catch(() => {
+  document.querySelector('main').prepend(el('p', { className: 'warn', textContent: 'Não foi possível carregar os dados da página. Recarregue.' }));
+});

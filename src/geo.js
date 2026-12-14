@@ -12,7 +12,7 @@ const LARGE_PREFERENCE_KM = 150;
 const HUB_KM = 50; // a large airport this close always wins (London: LHR over LCY)
 const OWN_AIRPORT_KM = 20; // otherwise an airport this close is the place's own (Mykonos: JMK, not Santorini)
 
-export function nearestAirport(point, airports, { preferLarge = true } = {}) {
+export function nearestAirport(point, airports) {
   let best = null;
   let bestLarge = null;
   for (const airport of airports) {
@@ -20,7 +20,7 @@ export function nearestAirport(point, airports, { preferLarge = true } = {}) {
     if (!best || distanceKm < best.distanceKm) best = { airport, distanceKm };
     if (airport.large && (!bestLarge || distanceKm < bestLarge.distanceKm)) bestLarge = { airport, distanceKm };
   }
-  if (!preferLarge || !best) return best;
+  if (!best) return best;
   if (bestLarge && bestLarge.distanceKm <= HUB_KM) return bestLarge;
   if (best.distanceKm <= OWN_AIRPORT_KM) return best;
   if (bestLarge && bestLarge.distanceKm <= LARGE_PREFERENCE_KM) return bestLarge;
@@ -33,7 +33,7 @@ const AREA_AIRPORT_KM = 150;
 // mountains); their nearest airport is closer to where visitors stay.
 export function climatePoint(place, airports) {
   if (place.area) {
-    const near = nearestAirport(place, airports, { preferLarge: false });
+    const near = nearestAirport(place, airports);
     if (near && near.distanceKm <= AREA_AIRPORT_KM) return { lat: near.airport.lat, lon: near.airport.lon };
   }
   return { lat: place.lat, lon: place.lon };
