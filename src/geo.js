@@ -21,3 +21,15 @@ export function nearestAirport(point, airports) {
   if (bestLarge && bestLarge.distanceKm <= LARGE_PREFERENCE_KM) return bestLarge;
   return best;
 }
+
+const AREA_AIRPORT_KM = 150;
+
+// Islands and regions geocode to their centre (often inland or in the
+// mountains); their nearest airport is closer to where visitors stay.
+export function climatePoint(place, airports) {
+  if (place.area) {
+    const near = nearestAirport(place, airports);
+    if (near && near.distanceKm <= AREA_AIRPORT_KM) return { lat: near.airport.lat, lon: near.airport.lon };
+  }
+  return { lat: place.lat, lon: place.lon };
+}

@@ -42,7 +42,7 @@ function fakeFetch({ landStatus = 200, seaAt = () => 27, geo } = {}) {
 
 test('geocode maps results to places', async () => {
   const { fn } = fakeFetch({ geo: { results: [{ name: 'Lisboa', country: 'Portugal', admin1: 'Lisboa', latitude: 38.72, longitude: -9.14 }] } });
-  assert.deepEqual(await geocode('lis', { fetchFn: fn }), [{ name: 'Lisboa', country: 'Portugal', admin1: 'Lisboa', lat: 38.72, lon: -9.14 }]);
+  assert.deepEqual(await geocode('lis', { fetchFn: fn }), [{ name: 'Lisboa', country: 'Portugal', admin1: 'Lisboa', lat: 38.72, lon: -9.14, area: false }]);
 });
 
 test('geocode with no results returns empty list', async () => {
@@ -117,4 +117,13 @@ test('fetchClimate asks for only 2 years of sea history to stay under the rate l
   const full = calls.filter(u => u.includes('marine')).find(u => !/start_date=2025-07-01/.test(u));
   assert.match(full, /start_date=2024-01-01/);
   assert.match(full, /end_date=2025-12-31/);
+});
+
+test('geocode flags islands and regions as areas', async () => {
+  const { fn } = fakeFetch({ geo: { results: [
+    { name: 'Bali', country: 'Indonésia', latitude: -8.3, longitude: 115, feature_code: 'ISL', population: 4 },
+    { name: 'Kuta', country: 'Indonésia', latitude: -8.7, longitude: 115.2, feature_code: 'PPL', population: 3 },
+    { name: 'Sem código', country: 'X', latitude: 1, longitude: 1, population: 1 },
+  ] } });
+  assert.deepEqual((await geocode('bali', { fetchFn: fn })).map(p => p.area), [true, false, false]);
 });

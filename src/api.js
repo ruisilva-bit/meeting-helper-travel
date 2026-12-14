@@ -35,7 +35,7 @@ export async function geocode(query, { fetchFn = fetch } = {}) {
   const data = await getJson(fetchFn, `${GEO_URL}?${qs({ name: q, count: 6, language: 'pt', format: 'json' })}`);
   return [...(data.results || [])]
     .sort((a, b) => (b.population || 0) - (a.population || 0))
-    .map(r => ({ name: r.name, country: r.country ?? '', admin1: r.admin1 ?? '', lat: r.latitude, lon: r.longitude }));
+    .map(r => ({ name: r.name, country: r.country ?? '', admin1: r.admin1 ?? '', lat: r.latitude, lon: r.longitude, area: Boolean(r.feature_code) && !r.feature_code.startsWith('PPL') }));
 }
 
 const DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
@@ -51,12 +51,11 @@ async function hasSea(fetchFn, point, day) {
 }
 
 async function findSeaPoint(fetchFn, place, day) {
-  for (const candidates of [[place], ring(place, 0.2), ring(place, 0.4)]) {
-    const found = await Promise.all(candidates.map(p => hasSea(fetchFn, p, day)));
-    const i = found.indexOf(true);
-    if (i >= 0) return candidates[i];
-  }
-  return null;
+  // All probes in one round trip (they are tiny); nearest candidate wins.
+  const candidates = [place, ...ring(place, 0.2), ...ring(place, 0.4)];
+  const found = await Promise.all(candidates.map(p => hasSea(fetchFn, p, day)));
+  const i = found.indexOf(true);
+  return i >= 0 ? candidates[i] : null;
 }
 
 async function fetchSea(fetchFn, place, lastYear) {

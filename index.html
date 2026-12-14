@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meeting Helper — Clima e Voos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Clima &amp; Voos</h1>
+    <label>Mês
+      <select id="month"></select>
+    </label>
+    <label>Perfil
+      <select id="profile"></select>
+    </label>
+  </header>
+
+  <main>
+    <ol id="legs" class="legs"></ol>
+    <button id="add-leg" type="button" class="add">+ destino</button>
+    <p id="total" class="total" hidden></p>
+  </main>
+
+  <footer>
+    Valores aproximados: clima = médias dos últimos anos; tempo de voo estimado pela distância.
+    Dados meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) ·
+    Aeroportos: <a href="https://ourairports.com/" target="_blank" rel="noopener">OurAirports</a>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
