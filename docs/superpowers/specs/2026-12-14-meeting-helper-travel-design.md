@@ -178,3 +178,38 @@ levaram à cor.
   pontuação, validados contra os exemplos acima.
 - Formato/tamanho do JSON de aeroportos.
 - Estilo visual (sóbrio, legível, compacto).
+
+---
+
+## Revisão 2 (2026-12-14): dados de estações e ecrã separado
+
+**Porquê:** feedback real — Maldivas em junho aparecia verde, mas é época
+de monção. Causa: só 5 anos de dados de modelo (limite do Open-Meteo) e
+viés do modelo nos trópicos (Malé jun.: modelo 84 mm vs. normal oficial
+146 mm e 12,9 dias de chuva). A API Weather da Google foi considerada e
+rejeitada: só tem tempo atual, previsão a 10 dias e últimas 24 h.
+
+**Fontes de clima, por ordem:**
+1. Normais climáticas oficiais da OMM 1991–2020 (NOAA NCEI, acesso
+   0253808, ficheiros compostos DP01/PRCP/TMAX/TMIN/TSUN), ~4.650
+   estações em 141 países, embutidas no site.
+2. Para zonas sem estação OMM (ex.: Portugal, Grécia, Vietname, Cuba,
+   Quénia, Cabo Verde): normais calculadas a partir de dados diários
+   GHCN-Daily (NOAA) de estações perto de aeroportos, anos 1991–2020
+   (mês válido com ≥ 20 dias; normal com ≥ 10 anos).
+3. Sem estação a ≤ 50 km (e com desnível ≤ 500 m quando conhecido):
+   Open-Meteo como antes, marcado "estimativa (modelo)" e sem % de dias
+   de chuva.
+- Temperatura do mar continua a vir do Open-Meteo (marine).
+- Humidade e vento vêm do Open-Meteo (só 2 anos, para poupar o limite);
+  se falhar, essas linhas não aparecem.
+- O ecrã indica sempre a fonte (estação e distância, ou "estimativa").
+
+**Calendário:** com dados de estação, a chuva conta pelo pior de mm/mês e
+dias de chuva (≥ 1 mm). Maldivas: fev. bom; jun. não bom.
+
+**Ecrã separado, mínimo de campos:**
+- *Clima*: destino + mês + perfil → dados do mês + calendário + fonte.
+- *Voo*: origem (Lisboa) → destino, "+ destino", total. Sem clima.
+- Ao escolher um destino no Clima, se o primeiro destino do Voo estiver
+  vazio, é preenchido com o mesmo.
