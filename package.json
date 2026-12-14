@@ -1,0 +1,11 @@
+{
+  "name": "meeting-helper-travel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "serve": "node scripts/serve.mjs",
+    "airports": "node scripts/build-airports.mjs",
+    "fixtures": "node scripts/fetch-fixtures.mjs"
+  }
+}
