@@ -3,10 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/",
+    "start": "PORT=${PORT:-3000} node scripts/serve.mjs",
+    "test": "node --test",
     "serve": "node scripts/serve.mjs",
     "airports": "node scripts/build-airports.mjs",
     "fixtures": "node scripts/fetch-fixtures.mjs",
     "climate": "node scripts/build-climate.mjs"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
