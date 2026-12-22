@@ -1,0 +1,5 @@
+.git
+node_modules
+.superpowers
+data/raw
+data/airports.csv
